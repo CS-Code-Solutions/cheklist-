@@ -693,71 +693,85 @@
       </section>
 
       <!-- =====================================================
-           ABA 3: CADASTRO DE COMPRESSORES + VÍNCULO DE PEÇAS
+           ABA 3: CADASTRO DE COMPRESSORES (MODELOS)
       ====================================================== -->
       <section id="view-compressores" class="tab-view hidden space-y-5 sm:space-y-6 no-print">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 id="form-compressor-titulo" class="text-base sm:text-lg font-bold text-slate-900">Cadastrar Novo Compressor</h2>
-              <button type="button" onclick="limparFormCompressor()" class="text-xs text-emerald-700 hover:underline font-semibold">
-                + Novo Modelo
-              </button>
+        <!-- Barra Superior com Botão de Novo Cadastro -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Modelos de Compressores</h2>
+            <p class="text-xs text-slate-500">Gerencie os modelos cadastrados e vincule as peças compatíveis de cada compressor.</p>
+          </div>
+          <button type="button" id="btn-abrir-form-compressor" onclick="abrirFormCompressor()"
+            class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow flex items-center justify-center gap-2 transition shrink-0">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Cadastrar Novo Compressor</span>
+          </button>
+        </div>
+
+        <!-- Formulário Oculto por Padrão (Abre ao clicar em Cadastrar ou Editar) -->
+        <div id="painel-form-compressor" class="hidden bg-white rounded-xl shadow-md border-2 border-emerald-600/30 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 id="form-compressor-titulo" class="text-base sm:text-lg font-bold text-slate-900">Cadastrar Novo Compressor</h3>
+            <button type="button" onclick="fecharFormCompressor()" title="Fechar formulário"
+              class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <form id="form-compressor" class="space-y-4">
+            <input type="hidden" id="comp-id" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Marca *</label>
+                <input type="text" id="comp-marca" required placeholder="Ex: Schulz, Chiaperini"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Modelo *</label>
+                <input type="text" id="comp-modelo" required placeholder="Ex: CSL 20 BR"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Conjunto / Bloco</label>
+                <input type="text" id="comp-descricao" placeholder="Ex: Bloco Compressor"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
             </div>
 
-            <form id="form-compressor" class="space-y-4">
-              <input type="hidden" id="comp-id" />
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Marca *</label>
-                  <input type="text" id="comp-marca" required placeholder="Ex: Schulz, Chiaperini"
-                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Modelo *</label>
-                  <input type="text" id="comp-modelo" required placeholder="Ex: CSL 20 BR"
-                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Conjunto / Bloco</label>
-                  <input type="text" id="comp-descricao" placeholder="Ex: Bloco Compressor"
-                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
-                </div>
+            <div class="space-y-2">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label class="text-xs font-bold uppercase text-slate-700">
+                  Itens do Compressor (<span id="comp-itens-vinculados-count">0</span>)
+                </label>
+                <input type="text" id="comp-filtro-itens" oninput="renderizarSeletorItensCompressor()"
+                  placeholder="Buscar peça para vincular..."
+                  class="w-full sm:w-56 px-2.5 py-1.5 sm:py-1 text-xs rounded border border-slate-300 outline-none focus:ring-2 focus:ring-emerald-600" />
               </div>
 
-              <div class="space-y-2">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <label class="text-xs font-bold uppercase text-slate-700">
-                    Itens do Compressor (<span id="comp-itens-vinculados-count">0</span>)
-                  </label>
-                  <input type="text" id="comp-filtro-itens" oninput="renderizarSeletorItensCompressor()"
-                    placeholder="Buscar peça para vincular..."
-                    class="w-full sm:w-56 px-2.5 py-1.5 sm:py-1 text-xs rounded border border-slate-300 outline-none focus:ring-2 focus:ring-emerald-600" />
-                </div>
-
-                <div class="border border-slate-200 rounded-lg max-h-72 overflow-y-auto divide-y divide-slate-100" id="comp-lista-selecao-itens">
-                </div>
+              <div class="border border-slate-200 rounded-lg max-h-72 overflow-y-auto divide-y divide-slate-100" id="comp-lista-selecao-itens">
               </div>
+            </div>
 
-              <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="limparFormCompressor()"
-                  class="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">
-                  Cancelar
-                </button>
-                <button type="submit"
-                  class="px-5 py-2 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg shadow flex items-center gap-1.5">
-                  <i data-lucide="save" class="w-4 h-4"></i>
-                  <span>Salvar Compressor</span>
-                </button>
-              </div>
-            </form>
-          </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="fecharFormCompressor()"
+                class="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">
+                Cancelar
+              </button>
+              <button type="submit"
+                class="px-5 py-2 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg shadow flex items-center gap-1.5">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Salvar Compressor</span>
+              </button>
+            </div>
+          </form>
+        </div>
 
-          <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
-            <h2 class="text-base sm:text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Compressores Cadastrados</h2>
-            <div id="lista-compressores-cards" class="space-y-3"></div>
-          </div>
+        <!-- Lista de Compressores Cadastrados na Parte de Baixo -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 border-b border-slate-100 pb-3">Compressores Cadastrados</h3>
+          <div id="lista-compressores-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </div>
       </section>
 
@@ -765,8 +779,28 @@
            ABA 4: CADASTRO GERAL DE ITENS / PEÇAS (COM VALOR)
       ====================================================== -->
       <section id="view-itens" class="tab-view hidden space-y-5 sm:space-y-6 no-print">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
-          <h2 id="form-item-titulo" class="text-base sm:text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Cadastrar Novo Item / Peça</h2>
+        <!-- Barra Superior com Botão de Novo Cadastro -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Catálogo Geral de Peças</h2>
+            <p class="text-xs text-slate-500">Cadastre peças, códigos, valores unitários e quantidades padrão para vincular aos compressores.</p>
+          </div>
+          <button type="button" id="btn-abrir-form-item" onclick="abrirFormItem()"
+            class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow flex items-center justify-center gap-2 transition shrink-0">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Cadastrar Novo Item</span>
+          </button>
+        </div>
+
+        <!-- Formulário Oculto por Padrão (Abre ao clicar em Cadastrar ou Editar) -->
+        <div id="painel-form-item" class="hidden bg-white rounded-xl shadow-md border-2 border-emerald-600/30 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 id="form-item-titulo" class="text-base sm:text-lg font-bold text-slate-900">Cadastrar Novo Item / Peça</h3>
+            <button type="button" onclick="fecharFormItem()" title="Fechar formulário"
+              class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
 
           <form id="form-item" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <input type="hidden" id="item-id" />
@@ -804,26 +838,27 @@
             <div class="sm:col-span-2 flex gap-2">
               <button type="submit"
                 class="w-full py-2 px-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow flex items-center justify-center gap-1">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <i data-lucide="save" class="w-4 h-4"></i>
                 <span>Salvar</span>
               </button>
-              <button type="button" onclick="limparFormItem()" title="Limpar"
+              <button type="button" onclick="fecharFormItem()"
                 class="py-2 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">
-                Limpar
+                Cancelar
               </button>
             </div>
           </form>
         </div>
 
+        <!-- Itens Já Cadastrados na Parte de Baixo -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900">Catálogo de Peças (<span id="total-itens-catalogo">0</span>)</h3>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Itens Cadastrados (<span id="total-itens-catalogo">0</span>)</h3>
             <input type="text" id="busca-catalogo-itens" oninput="renderizarTabelaItens()"
               placeholder="Pesquisar por nº item, código ou denominação..."
               class="w-full sm:w-80 px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
 
-          <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-[460px]">
+          <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-[520px]">
             <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[540px]">
               <thead class="bg-slate-100 text-slate-700 text-[11px] sm:text-xs uppercase sticky top-0">
                 <tr>
