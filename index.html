@@ -6,18 +6,18 @@
   <title>CompressorTech | Gestão de Peças, Checklist & Ordem de Serviço</title>
 
   <!-- Ícone da Página (Favicon & Apple Touch Icon) -->
-  <link rel="icon" type="image/png" href="kico.png?v=9" />
-  <link rel="apple-touch-icon" href="kico.png?v=9" />
+  <link rel="icon" type="image/png" href="kico.png?v=10" />
+  <link rel="apple-touch-icon" href="kico.png?v=10" />
 
   <!-- 1. Anti-FOUC obrigatório antes de qualquer CSS ou renderização -->
-  <script src="js/anti-flicker.js?v=9"></script>
+  <script src="js/anti-flicker.js?v=10"></script>
 
   <!-- 2. Tailwind CSS & Ícones Lucide -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- 3. Estilos Globais e Regras de Impressão A4 -->
-  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/style.css?v=10" />
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -279,14 +279,24 @@
         <!-- FOLHA A4 DE CHECKLIST -->
         <div id="print-sheet" class="bg-white rounded-xl shadow-md border border-slate-300 p-4 sm:p-8 print-checklist-area">
           <div class="border-b-2 border-emerald-900 pb-4 mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 bg-emerald-800 text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider rounded">Checklist Técnico</span>
-                <span id="print-os-badge" class="text-xs font-bold text-slate-600">O.S.: —</span>
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="h-12 sm:h-14 px-2.5 rounded-lg border border-slate-300 bg-white flex items-center justify-center shrink-0">
+                <img src="klogo.png" alt="Logo"
+                  onerror="this.style.display='none'; document.getElementById('checklist-logo-fallback').classList.remove('hidden');"
+                  class="logo-brand h-9 sm:h-11 w-auto max-w-[110px] object-contain select-none pointer-events-none" />
+                <span id="checklist-logo-fallback" class="hidden font-extrabold text-xs text-slate-800">LOGO</span>
               </div>
-              <h3 id="print-compressor-titulo" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Selecione um compressor</h3>
-              <p id="print-compressor-subtitulo" class="text-xs text-slate-600"></p>
+
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 bg-emerald-800 text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider rounded">Checklist Técnico</span>
+                  <span id="print-os-badge" class="text-xs font-bold text-slate-600">O.S.: —</span>
+                </div>
+                <h3 id="print-compressor-titulo" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Selecione um compressor</h3>
+                <p id="print-compressor-subtitulo" class="text-xs text-slate-600"></p>
+              </div>
             </div>
+
             <div class="text-left sm:text-right text-xs text-slate-600 space-y-0.5">
               <p><strong>Cliente:</strong> <span id="print-cliente-nome">Não informado</span></p>
               <p><strong>Data:</strong> <span id="print-data-atual"></span></p>
@@ -538,11 +548,19 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-12 border border-slate-700 text-[11px]">
-            <div class="sm:col-span-9 p-2 border-b sm:border-b-0 sm:border-r border-slate-700 space-y-0.5 break-words">
+            <div class="sm:col-span-3 p-2 border-b sm:border-b-0 sm:border-r border-slate-700 flex flex-col items-center justify-center bg-white">
+              <img src="klogo.png" alt="Logo Karbon"
+                onerror="this.style.display='none'; document.getElementById('os-logo-fallback').classList.remove('hidden');"
+                class="logo-brand max-h-12 w-auto max-w-[130px] object-contain select-none pointer-events-none" />
+              <span id="os-logo-fallback" class="hidden font-extrabold text-sm tracking-wide text-slate-900">KARBON</span>
+            </div>
+
+            <div class="sm:col-span-6 p-2 border-b sm:border-b-0 sm:border-r border-slate-700 space-y-0.5 break-words">
               <p class="font-extrabold text-xs uppercase" id="os-view-emitente-nome">KARBON COMERCIAL E INDUSTRIAL LTDA</p>
               <p id="os-view-emitente-doc" class="text-[10px] text-slate-700"></p>
               <p id="os-view-emitente-contato" class="text-[10px] text-slate-700"></p>
             </div>
+
             <div class="sm:col-span-3 p-2 flex flex-col justify-center items-center text-center bg-emerald-50/40">
               <span class="text-[10px] font-bold uppercase">Ordem de Serviço</span>
               <span id="os-view-numero" class="text-base font-extrabold tracking-wide mt-0.5">020944</span>
@@ -927,7 +945,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 no-print"></div>
 
   <!-- Scripts da Aplicação -->
-  <script src="js/db-seed.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <script src="js/db-seed.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>
