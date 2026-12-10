@@ -6,14 +6,14 @@
   <title>CompressorTech | Gestão de Peças, Checklist & Ordem de Serviço</title>
 
   <!-- 1. Anti-FOUC obrigatório antes de qualquer CSS ou renderização -->
-  <script src="js/anti-flicker.js?v=4"></script>
+  <script src="js/anti-flicker.js?v=5"></script>
 
   <!-- 2. Tailwind CSS & Ícones Lucide -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- 3. Estilos Globais e Regras de Impressão A4 -->
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -237,9 +237,15 @@
                 placeholder="Filtrar peças vinculadas por código, item ou denominação..."
                 class="w-full pl-9 pr-3 py-1.5 rounded-md border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-600" />
             </div>
-            <div class="text-xs font-semibold text-slate-700">
-              Itens selecionados para o checklist:
-              <span id="checklist-contador-selecionados" class="inline-block px-2 py-0.5 bg-blue-600 text-white rounded-full ml-1">0</span>
+            <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700">
+              <span>
+                Selecionados:
+                <span id="checklist-contador-selecionados" class="inline-block px-2 py-0.5 bg-blue-600 text-white rounded-full ml-1">0</span>
+              </span>
+              <span>
+                Total Peças:
+                <span id="checklist-valor-total-badge" class="inline-block px-2.5 py-0.5 bg-emerald-600 text-white rounded-full ml-1">R$ 0,00</span>
+              </span>
             </div>
           </div>
 
@@ -248,10 +254,12 @@
               <thead class="bg-slate-100 text-slate-700 text-xs uppercase sticky top-0 z-10">
                 <tr>
                   <th class="p-3 w-10 text-center">Sel.</th>
-                  <th class="p-3 w-20">Item</th>
-                  <th class="p-3 w-32">Código</th>
+                  <th class="p-3 w-16">Item</th>
+                  <th class="p-3 w-28">Código</th>
                   <th class="p-3">Denominação / Peça</th>
-                  <th class="p-3 w-28 text-center">Qtd.</th>
+                  <th class="p-3 w-28 text-right">Valor Unit.</th>
+                  <th class="p-3 w-24 text-center">Qtd.</th>
+                  <th class="p-3 w-28 text-right">Subtotal</th>
                 </tr>
               </thead>
               <tbody id="checklist-itens-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -273,7 +281,7 @@
             <div class="text-left sm:text-right text-xs text-slate-600 space-y-0.5">
               <p><strong>Cliente:</strong> <span id="print-cliente-nome">Não informado</span></p>
               <p><strong>Data:</strong> <span id="print-data-atual"></span></p>
-              <p><strong>Total de Itens:</strong> <span id="print-total-itens">0</span></p>
+              <p><strong>Total de Itens:</strong> <span id="print-total-itens">0</span> | <strong>Total Peças:</strong> <span id="print-valor-total">R$ 0,00</span></p>
             </div>
           </div>
 
@@ -281,15 +289,17 @@
             <thead>
               <tr class="bg-slate-100 border-b border-slate-400 text-slate-900 uppercase text-[11px]">
                 <th class="p-2 border-r border-slate-400 w-10 text-center">OK</th>
-                <th class="p-2 border-r border-slate-400 w-16 text-center">Item</th>
-                <th class="p-2 border-r border-slate-400 w-32">Código</th>
+                <th class="p-2 border-r border-slate-400 w-14 text-center">Item</th>
+                <th class="p-2 border-r border-slate-400 w-28">Código</th>
                 <th class="p-2 border-r border-slate-400">Denominação da Peça</th>
-                <th class="p-2 w-16 text-center">Qtd.</th>
+                <th class="p-2 border-r border-slate-400 w-14 text-center">Qtd.</th>
+                <th class="p-2 border-r border-slate-400 w-24 text-right">V. Unit.</th>
+                <th class="p-2 w-24 text-right">Subtotal</th>
               </tr>
             </thead>
             <tbody id="print-checklist-tbody" class="divide-y divide-slate-300">
               <tr>
-                <td colspan="5" class="p-6 text-center text-slate-400">Nenhum item marcado acima para gerar o checklist.</td>
+                <td colspan="7" class="p-6 text-center text-slate-400">Nenhum item marcado acima para gerar o checklist.</td>
               </tr>
             </tbody>
           </table>
@@ -486,15 +496,20 @@
           </div>
 
           <!-- Valores e Condições -->
-          <div class="border-t border-slate-100 pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="border-t border-slate-100 pt-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Total das Peças (R$)</label>
-              <input type="text" id="os-total-pecas" value="R$ 0,0000" oninput="renderizarFolhaOS()"
-                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Total das Peças (Automático)</label>
+              <input type="text" id="os-total-pecas" readonly value="R$ 0,00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none" />
             </div>
             <div>
               <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Total dos Serviços (R$)</label>
-              <input type="text" id="os-total-servicos" value="R$ 0,0000" oninput="renderizarFolhaOS()"
+              <input type="number" step="0.01" min="0" id="os-total-servicos" value="0" oninput="renderizarFolhaOS()"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Descontos (R$)</label>
+              <input type="number" step="0.01" min="0" id="os-descontos" value="0" oninput="renderizarFolhaOS()"
                 class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
             </div>
             <div>
@@ -620,28 +635,28 @@
             <div class="col-span-6 grid grid-cols-3 text-center text-[10px]">
               <div class="p-1.5 border-r border-b border-slate-700">
                 <span class="block text-[9px] font-bold uppercase text-slate-500">Desconto Peças</span>
-                <span class="font-semibold">R$ 0,0000</span>
+                <span class="font-semibold">R$ 0,00</span>
               </div>
               <div class="p-1.5 border-r border-b border-slate-700">
                 <span class="block text-[9px] font-bold uppercase text-slate-500">Desconto Serviços</span>
-                <span class="font-semibold">R$ 0,0000</span>
+                <span class="font-semibold">R$ 0,00</span>
               </div>
               <div class="p-1.5 border-b border-slate-700">
                 <span class="block text-[9px] font-bold uppercase text-slate-500">Descontos</span>
-                <span class="font-semibold">R$ 0,0000</span>
+                <span id="os-view-descontos" class="font-semibold">R$ 0,00</span>
               </div>
 
               <div class="p-1.5 border-r border-slate-700">
                 <span class="block text-[9px] font-bold uppercase text-slate-500">Total das Peças</span>
-                <span id="os-view-total-pecas" class="font-bold">R$ 0,0000</span>
+                <span id="os-view-total-pecas" class="font-bold">R$ 0,00</span>
               </div>
               <div class="p-1.5 border-r border-slate-700">
                 <span class="block text-[9px] font-bold uppercase text-slate-500">Total dos Serviços</span>
-                <span id="os-view-total-servicos" class="font-bold">R$ 0,0000</span>
+                <span id="os-view-total-servicos" class="font-bold">R$ 0,00</span>
               </div>
               <div class="p-1.5">
                 <span class="block text-[9px] font-bold uppercase text-slate-500">Total da Ordem</span>
-                <span id="os-view-total-ordem" class="font-extrabold">R$ 0,0000</span>
+                <span id="os-view-total-ordem" class="font-extrabold">R$ 0,00</span>
               </div>
             </div>
           </div>
@@ -736,7 +751,7 @@
       </section>
 
       <!-- =====================================================
-           ABA 4: CADASTRO GERAL DE ITENS / PEÇAS
+           ABA 4: CADASTRO GERAL DE ITENS / PEÇAS (COM VALOR)
       ====================================================== -->
       <section id="view-itens" class="tab-view hidden space-y-6 no-print">
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
@@ -745,15 +760,15 @@
           <form id="form-item" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <input type="hidden" id="item-id" />
 
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nº Item Vista</label>
-              <input type="text" id="item-numero" placeholder="Ex: 36"
-                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600" />
+            <div class="sm:col-span-1">
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Item</label>
+              <input type="text" id="item-numero" placeholder="36"
+                class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600" />
             </div>
 
-            <div class="sm:col-span-3">
-              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Código Fabricante *</label>
-              <input type="text" id="item-codigo" required placeholder="Ex: 830.1088-0 ou *"
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Código *</label>
+              <input type="text" id="item-codigo" required placeholder="830.1088-0"
                 class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600" />
             </div>
 
@@ -761,6 +776,12 @@
               <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Denominação / Descrição *</label>
               <input type="text" id="item-nome" required placeholder="Ex: Junta (kit)"
                 class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Valor Unit. (R$)</label>
+              <input type="number" id="item-valor" step="0.01" min="0" value="0.00" placeholder="0,00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-emerald-700 outline-none focus:ring-2 focus:ring-blue-600" />
             </div>
 
             <div class="sm:col-span-1">
@@ -798,6 +819,7 @@
                   <th class="p-3 w-20">Item</th>
                   <th class="p-3 w-36">Código</th>
                   <th class="p-3">Denominação</th>
+                  <th class="p-3 w-32 text-right">Valor Unit.</th>
                   <th class="p-3 w-24 text-center">Qtd. Padrão</th>
                   <th class="p-3 w-28 text-right">Ações</th>
                 </tr>
@@ -839,7 +861,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 no-print"></div>
 
   <!-- Scripts da Aplicação -->
-  <script src="js/db-seed.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/db-seed.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
