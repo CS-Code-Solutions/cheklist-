@@ -1,0 +1,768 @@
+/* =========================================================
+   COMPRESSORTECH - MOTOR LOCALSTORAGE (DEMO CLIENTE)
+========================================================= */
+
+const STORAGE_KEYS = {
+  SESSION: 'ct_sessao_demo_v1',
+  USERS: 'ct_usuarios_demo_v1',
+  ITENS: 'ct_itens_demo_v1',
+  COMPRESSORES: 'ct_compressores_demo_v1',
+  HISTORICO: 'ct_historico_demo_v1'
+};
+
+let modoAuthAtual = 'login';
+let estadoChecklist = {}; // { [itemId]: { marcado: boolean, qtd: number } }
+let itensSelecionadosNoFormCompressor = new Set();
+
+// =========================================================
+// 1. UTILITÁRIOS DE SEGURANÇA E PERSISTÊNCIA LOCAL
+// =========================================================
+function escaparHTML(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function mostrarToast(mensagem, tipo = 'sucesso') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+
+  const cores = {
+    sucesso: 'bg-emerald-600 text-white',
+    erro: 'bg-red-600 text-white',
+    aviso: 'bg-amber-500 text-slate-950'
+  };
+
+  const toast = document.createElement('div');
+  toast.className = `px-4 py-3 rounded-lg shadow-xl text-xs font-bold flex items-center gap-2 transition-all duration-300 ${cores[tipo] || cores.sucesso}`;
+  toast.textContent = mensagem;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+function lerStorage(chave, fallback) {
+  try {
+    const raw = localStorage.getItem(chave);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function salvarStorage(chave, dados) {
+  localStorage.setItem(chave, JSON.stringify(dados));
+}
+
+function inicializarBancoDemoSeVazio() {
+  const itensAtuais = lerStorage(STORAGE_KEYS.ITENS, null);
+  const compAtuais = lerStorage(STORAGE_KEYS.COMPRESSORES, null);
+
+  if (!itensAtuais || !Array.isArray(itensAtuais) || itensAtuais.length === 0) {
+    salvarStorage(STORAGE_KEYS.ITENS, window.COMPRESSOR_TECH_SEED.itens);
+  }
+  if (!compAtuais || !Array.isArray(compAtuais) || compAtuais.length === 0) {
+    salvarStorage(STORAGE_KEYS.COMPRESSORES, window.COMPRESSOR_TECH_SEED.compressores);
+  }
+  if (!lerStorage(STORAGE_KEYS.HISTORICO, null)) {
+    salvarStorage(STORAGE_KEYS.HISTORICO, []);
+  }
+}
+
+function resetarBaseDemo() {
+  if (!confirm('Deseja restaurar os 35 itens e o compressor Schulz CSL 20 BR originais da demonstração?')) return;
+  salvarStorage(STORAGE_KEYS.ITENS, window.COMPRESSOR_TECH_SEED.itens);
+  salvarStorage(STORAGE_KEYS.COMPRESSORES, window.COMPRESSOR_TECH_SEED.compressores);
+  salvarStorage(STORAGE_KEYS.HISTORICO, []);
+  carregarTudoNaInterface();
+  mostrarToast('Base de demonstração restaurada com sucesso!');
+}
+
+// =========================================================
+// 2. AUTENTICAÇÃO LOCAL + INTEGRAÇÃO ANTI-FLICKER
+// =========================================================
+function alternarModoAuth(modo) {
+  modoAuthAtual = modo;
+  const tabLogin = document.getElementById('tab-login');
+  const tabRegister = document.getElementById('tab-register');
+  const campoNome = document.getElementById('campo-nome-wrapper');
+  const btnSubmit = document.getElementById('auth-submit-btn');
+
+  if (modo === 'register') {
+    tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-slate-900 shadow-sm transition';
+    tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+    campoNome.classList.remove('hidden');
+    btnSubmit.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i><span>Cadastrar e Entrar</span>';
+  } else {
+    tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-slate-900 shadow-sm transition';
+    tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+    campoNome.classList.add('hidden');
+    btnSubmit.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i><span>Acessar Sistema</span>';
+  }
+  lucide.createIcons();
+}
+
+function entrarModoDemo() {
+  const sessaoDemo = {
+    email: 'demo@compressortech.com.br',
+    nome: 'Técnico Demonstração',
+    ehAdmin: true
+  };
+  salvarStorage(STORAGE_KEYS.SESSION, sessaoDemo);
+  window.AntiFlicker?.setLoggedIn(sessaoDemo);
+  carregarTudoNaInterface();
+  mostrarToast('Bem-vindo ao modo demonstração!');
+}
+
+function realizarLogout() {
+  localStorage.removeItem(STORAGE_KEYS.SESSION);
+  window.AntiFlicker?.setLoggedOut();
+  mostrarToast('Sessão encerrada.', 'aviso');
+}
+
+function configurarFormularioAuth() {
+  const form = document.getElementById('auth-form');
+  if (!form || form.dataset.bound) return;
+  form.dataset.bound = 'true';
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = document.getElementById('auth-email').value.trim().toLowerCase();
+    const senha = document.getElementById('auth-password').value;
+    const nome = document.getElementById('auth-nome').value.trim();
+
+    if (!email || !senha) return;
+
+    const usuarios = lerStorage(STORAGE_KEYS.USERS, []);
+
+    if (modoAuthAtual === 'register') {
+      if (usuarios.some(u => u.email === email)) {
+        mostrarToast('Este e-mail já está cadastrado localmente.', 'erro');
+        return;
+      }
+      const novoUsuario = {
+        email,
+        senha,
+        nome: nome || email.split('@')[0],
+        ehAdmin: true
+      };
+      usuarios.push(novoUsuario);
+      salvarStorage(STORAGE_KEYS.USERS, usuarios);
+
+      const sessao = { email: novoUsuario.email, nome: novoUsuario.nome, ehAdmin: true };
+      salvarStorage(STORAGE_KEYS.SESSION, sessao);
+      window.AntiFlicker?.setLoggedIn(sessao);
+      carregarTudoNaInterface();
+      mostrarToast('Conta criada com sucesso!');
+    } else {
+      const encontrado = usuarios.find(u => u.email === email && u.senha === senha);
+      if (!encontrado) {
+        mostrarToast('E-mail ou senha inválidos. Use "Criar Conta" ou "Entrar como Técnico Demo".', 'erro');
+        return;
+      }
+      const sessao = { email: encontrado.email, nome: encontrado.nome, ehAdmin: true };
+      salvarStorage(STORAGE_KEYS.SESSION, sessao);
+      window.AntiFlicker?.setLoggedIn(sessao);
+      carregarTudoNaInterface();
+      mostrarToast('Login realizado!');
+    }
+  });
+}
+
+// =========================================================
+// 3. NAVEGAÇÃO ENTRE ABAS
+// =========================================================
+function navegarAba(aba) {
+  document.querySelectorAll('.tab-view').forEach(sec => sec.classList.add('hidden'));
+  const alvo = document.getElementById(`view-${aba}`);
+  if (alvo) alvo.classList.remove('hidden');
+
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    const ativo = btn.dataset.tab === aba;
+    btn.classList.toggle('active', ativo);
+    btn.classList.toggle('border-amber-400', ativo);
+    btn.classList.toggle('text-amber-400', ativo);
+    btn.classList.toggle('border-transparent', !ativo);
+    btn.classList.toggle('text-slate-300', !ativo);
+  });
+
+  if (aba === 'checklist') popularSelectCompressoresChecklist();
+  if (aba === 'compressores') {
+    renderizarListaCompressores();
+    renderizarSeletorItensCompressor();
+  }
+  if (aba === 'itens') renderizarTabelaItens();
+  if (aba === 'historico') renderizarHistorico();
+}
+
+// =========================================================
+// 4. ABA: CADASTRO GERAL DE ITENS
+// =========================================================
+function configurarFormularioItem() {
+  const form = document.getElementById('form-item');
+  if (!form || form.dataset.bound) return;
+  form.dataset.bound = 'true';
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('item-id').value;
+    const numero = document.getElementById('item-numero').value.trim() || '-';
+    const codigo = document.getElementById('item-codigo').value.trim();
+    const nome = document.getElementById('item-nome').value.trim();
+    const qtdPadrao = Math.max(1, parseInt(document.getElementById('item-qtd').value, 10) || 1);
+
+    const itens = lerStorage(STORAGE_KEYS.ITENS, []);
+
+    if (id) {
+      const idx = itens.findIndex(i => i.id === id);
+      if (idx !== -1) {
+        itens[idx] = { ...itens[idx], numero, codigo, nome, qtdPadrao };
+      }
+      mostrarToast('Item atualizado!');
+    } else {
+      itens.push({
+        id: 'item_' + Date.now(),
+        numero,
+        codigo,
+        nome,
+        qtdPadrao
+      });
+      mostrarToast('Novo item cadastrado!');
+    }
+
+    salvarStorage(STORAGE_KEYS.ITENS, itens);
+    limparFormItem();
+    renderizarTabelaItens();
+    renderizarSeletorItensCompressor();
+  });
+}
+
+function editarItem(id) {
+  const itens = lerStorage(STORAGE_KEYS.ITENS, []);
+  const item = itens.find(i => i.id === id);
+  if (!item) return;
+
+  document.getElementById('item-id').value = item.id;
+  document.getElementById('item-numero').value = item.numero;
+  document.getElementById('item-codigo').value = item.codigo;
+  document.getElementById('item-nome').value = item.nome;
+  document.getElementById('item-qtd').value = item.qtdPadrao;
+  document.getElementById('form-item-titulo').textContent = 'Editar Item / Peça';
+}
+
+function excluirItem(id) {
+  if (!confirm('Excluir este item do catálogo? Ele também será desvinculado dos compressores.')) return;
+
+  const itens = lerStorage(STORAGE_KEYS.ITENS, []).filter(i => i.id !== id);
+  salvarStorage(STORAGE_KEYS.ITENS, itens);
+
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []).map(c => ({
+    ...c,
+    itensVinculados: (c.itensVinculados || []).filter(itemId => itemId !== id)
+  }));
+  salvarStorage(STORAGE_KEYS.COMPRESSORES, compressores);
+
+  renderizarTabelaItens();
+  renderizarListaCompressores();
+  mostrarToast('Item excluído.', 'aviso');
+}
+
+function limparFormItem() {
+  document.getElementById('form-item').reset();
+  document.getElementById('item-id').value = '';
+  document.getElementById('item-qtd').value = 1;
+  document.getElementById('form-item-titulo').textContent = 'Cadastrar Novo Item / Peça';
+}
+
+function renderizarTabelaItens() {
+  const tbody = document.getElementById('tabela-catalogo-tbody');
+  const totalSpan = document.getElementById('total-itens-catalogo');
+  const termo = (document.getElementById('busca-catalogo-itens')?.value || '').toLowerCase();
+  const itens = lerStorage(STORAGE_KEYS.ITENS, []);
+
+  if (totalSpan) totalSpan.textContent = itens.length;
+  if (!tbody) return;
+
+  const filtrados = itens.filter(i =>
+    i.numero.toLowerCase().includes(termo) ||
+    i.codigo.toLowerCase().includes(termo) ||
+    i.nome.toLowerCase().includes(termo)
+  );
+
+  if (filtrados.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Nenhum item encontrado.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtrados.map(item => `
+    <tr class="hover:bg-slate-50">
+      <td class="p-3 font-mono text-xs font-bold text-slate-600">${escaparHTML(item.numero)}</td>
+      <td class="p-3 font-mono text-xs text-blue-700 font-semibold">${escaparHTML(item.codigo)}</td>
+      <td class="p-3 font-medium text-slate-800">${escaparHTML(item.nome)}</td>
+      <td class="p-3 text-center font-semibold">${item.qtdPadrao}</td>
+      <td class="p-3 text-right space-x-1">
+        <button type="button" onclick="editarItem('${escaparHTML(item.id)}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="Editar">
+          <i data-lucide="pencil" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="excluirItem('${escaparHTML(item.id)}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded" title="Excluir">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+
+  lucide.createIcons();
+}
+
+// =========================================================
+// 5. ABA: CADASTRO DE COMPRESSORES E VÍNCULO DE ITENS
+// =========================================================
+function renderizarSeletorItensCompressor() {
+  const container = document.getElementById('comp-lista-selecao-itens');
+  const countSpan = document.getElementById('comp-itens-vinculados-count');
+  const termo = (document.getElementById('comp-filtro-itens')?.value || '').toLowerCase();
+  const itens = lerStorage(STORAGE_KEYS.ITENS, []);
+
+  if (countSpan) countSpan.textContent = itensSelecionadosNoFormCompressor.size;
+  if (!container) return;
+
+  const filtrados = itens.filter(i =>
+    i.numero.toLowerCase().includes(termo) ||
+    i.codigo.toLowerCase().includes(termo) ||
+    i.nome.toLowerCase().includes(termo)
+  );
+
+  if (filtrados.length === 0) {
+    container.innerHTML = `<p class="p-4 text-xs text-slate-400 text-center">Nenhum item cadastrado no catálogo.</p>`;
+    return;
+  }
+
+  container.innerHTML = filtrados.map(item => {
+    const marcado = itensSelecionadosNoFormCompressor.has(item.id);
+    return `
+      <label class="flex items-center justify-between p-2.5 hover:bg-slate-50 cursor-pointer text-xs">
+        <div class="flex items-center gap-2.5">
+          <input type="checkbox" ${marcado ? 'checked' : ''}
+            onchange="alternarVinculoItemCompressor('${escaparHTML(item.id)}', this.checked)"
+            class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+          <span class="font-mono font-bold text-slate-500 w-7">#${escaparHTML(item.numero)}</span>
+          <span class="font-mono text-blue-700 font-semibold">${escaparHTML(item.codigo)}</span>
+          <span class="text-slate-800 font-medium">${escaparHTML(item.nome)}</span>
+        </div>
+        <span class="text-slate-400">Qtd: ${item.qtdPadrao}</span>
+      </label>
+    `;
+  }).join('');
+}
+
+function alternarVinculoItemCompressor(itemId, marcado) {
+  if (marcado) {
+    itensSelecionadosNoFormCompressor.add(itemId);
+  } else {
+    itensSelecionadosNoFormCompressor.delete(itemId);
+  }
+  const countSpan = document.getElementById('comp-itens-vinculados-count');
+  if (countSpan) countSpan.textContent = itensSelecionadosNoFormCompressor.size;
+}
+
+function configurarFormularioCompressor() {
+  const form = document.getElementById('form-compressor');
+  if (!form || form.dataset.bound) return;
+  form.dataset.bound = 'true';
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('comp-id').value;
+    const marca = document.getElementById('comp-marca').value.trim();
+    const modelo = document.getElementById('comp-modelo').value.trim();
+    const descricao = document.getElementById('comp-descricao').value.trim();
+    const itensVinculados = Array.from(itensSelecionadosNoFormCompressor);
+
+    if (itensVinculados.length === 0) {
+      mostrarToast('Selecione pelo menos 1 item utilizado neste compressor.', 'aviso');
+      return;
+    }
+
+    const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+
+    if (id) {
+      const idx = compressores.findIndex(c => c.id === id);
+      if (idx !== -1) {
+        compressores[idx] = { ...compressores[idx], marca, modelo, descricao, itensVinculados };
+      }
+      mostrarToast('Compressor atualizado!');
+    } else {
+      compressores.push({
+        id: 'comp_' + Date.now(),
+        marca,
+        modelo,
+        descricao,
+        itensVinculados
+      });
+      mostrarToast('Compressor cadastrado com sucesso!');
+    }
+
+    salvarStorage(STORAGE_KEYS.COMPRESSORES, compressores);
+    limparFormCompressor();
+    renderizarListaCompressores();
+    popularSelectCompressoresChecklist();
+  });
+}
+
+function editarCompressor(id) {
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+  const comp = compressores.find(c => c.id === id);
+  if (!comp) return;
+
+  document.getElementById('comp-id').value = comp.id;
+  document.getElementById('comp-marca').value = comp.marca;
+  document.getElementById('comp-modelo').value = comp.modelo;
+  document.getElementById('comp-descricao').value = comp.descricao || '';
+  document.getElementById('form-compressor-titulo').textContent = `Editando: ${comp.marca} ${comp.modelo}`;
+
+  itensSelecionadosNoFormCompressor = new Set(comp.itensVinculados || []);
+  renderizarSeletorItensCompressor();
+}
+
+function excluirCompressor(id) {
+  if (!confirm('Deseja realmente excluir este compressor?')) return;
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []).filter(c => c.id !== id);
+  salvarStorage(STORAGE_KEYS.COMPRESSORES, compressores);
+  renderizarListaCompressores();
+  popularSelectCompressoresChecklist();
+  mostrarToast('Compressor excluído.', 'aviso');
+}
+
+function limparFormCompressor() {
+  document.getElementById('form-compressor').reset();
+  document.getElementById('comp-id').value = '';
+  document.getElementById('form-compressor-titulo').textContent = 'Cadastrar Novo Compressor';
+  itensSelecionadosNoFormCompressor.clear();
+  renderizarSeletorItensCompressor();
+}
+
+function renderizarListaCompressores() {
+  const container = document.getElementById('lista-compressores-cards');
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+  if (!container) return;
+
+  if (compressores.length === 0) {
+    container.innerHTML = `<p class="text-xs text-slate-400">Nenhum compressor cadastrado.</p>`;
+    return;
+  }
+
+  container.innerHTML = compressores.map(c => `
+    <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">${escaparHTML(c.marca)}</span>
+        <h3 class="font-bold text-slate-900 text-sm">${escaparHTML(c.modelo)}</h3>
+        <p class="text-xs text-slate-500">${escaparHTML(c.descricao || 'Sem descrição adicional')}</p>
+        <span class="inline-block mt-1.5 text-[11px] font-semibold bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-700">
+          ${(c.itensVinculados || []).length} peças vinculadas
+        </span>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <button type="button" onclick="editarCompressor('${escaparHTML(c.id)}')"
+          class="px-3 py-1.5 bg-white hover:bg-blue-50 text-blue-700 border border-slate-200 rounded text-xs font-semibold">
+          Editar
+        </button>
+        <button type="button" onclick="excluirCompressor('${escaparHTML(c.id)}')"
+          class="px-3 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-slate-200 rounded text-xs font-semibold">
+          Excluir
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// =========================================================
+// 6. ABA: GERAR CHECKLIST & IMPRESSÃO A4
+// =========================================================
+function popularSelectCompressoresChecklist() {
+  const select = document.getElementById('checklist-compressor-select');
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+  if (!select) return;
+
+  const valorAnterior = select.value;
+  select.innerHTML = compressores.map(c => `
+    <option value="${escaparHTML(c.id)}">${escaparHTML(c.marca)} - ${escaparHTML(c.modelo)} (${(c.itensVinculados || []).length} itens)</option>
+  `).join('');
+
+  if (valorAnterior && compressores.some(c => c.id === valorAnterior)) {
+    select.value = valorAnterior;
+  }
+
+  carregarItensDoCompressorChecklist();
+}
+
+function carregarItensDoCompressorChecklist() {
+  const select = document.getElementById('checklist-compressor-select');
+  const compId = select?.value;
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+  const todosItens = lerStorage(STORAGE_KEYS.ITENS, []);
+  const comp = compressores.find(c => c.id === compId);
+
+  estadoChecklist = {};
+
+  if (comp) {
+    (comp.itensVinculados || []).forEach(itemId => {
+      const itemObj = todosItens.find(i => i.id === itemId);
+      if (itemObj) {
+        estadoChecklist[itemId] = {
+          marcado: false,
+          qtd: itemObj.qtdPadrao || 1
+        };
+      }
+    });
+  }
+
+  atualizarCabecalhoImpressao();
+  renderizarTabelaSelecaoChecklist();
+  renderizarFolhaImpressao();
+}
+
+function atualizarCabecalhoImpressao() {
+  const select = document.getElementById('checklist-compressor-select');
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+  const comp = compressores.find(c => c.id === select?.value);
+
+  const cliente = document.getElementById('checklist-cliente')?.value.trim() || 'Não informado';
+  const os = document.getElementById('checklist-os')?.value.trim() || '—';
+
+  document.getElementById('print-compressor-titulo').textContent = comp
+    ? `${comp.marca} ${comp.modelo}`
+    : 'Nenhum compressor selecionado';
+  document.getElementById('print-compressor-subtitulo').textContent = comp?.descricao || '';
+  document.getElementById('print-cliente-nome').textContent = cliente;
+  document.getElementById('print-os-badge').textContent = `O.S.: ${os}`;
+  document.getElementById('print-data-atual').textContent = new Date().toLocaleDateString('pt-BR');
+}
+
+function renderizarTabelaSelecaoChecklist() {
+  const tbody = document.getElementById('checklist-itens-tbody');
+  const termo = (document.getElementById('checklist-busca-item')?.value || '').toLowerCase();
+  const todosItens = lerStorage(STORAGE_KEYS.ITENS, []);
+  if (!tbody) return;
+
+  const idsVinculados = Object.keys(estadoChecklist);
+  const itensDoCompressor = idsVinculados
+    .map(id => todosItens.find(i => i.id === id))
+    .filter(Boolean)
+    .filter(i =>
+      i.numero.toLowerCase().includes(termo) ||
+      i.codigo.toLowerCase().includes(termo) ||
+      i.nome.toLowerCase().includes(termo)
+    );
+
+  if (itensDoCompressor.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Nenhuma peça vinculada encontrada para este filtro.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = itensDoCompressor.map(item => {
+    const st = estadoChecklist[item.id] || { marcado: false, qtd: item.qtdPadrao || 1 };
+    return `
+      <tr class="${st.marcado ? 'bg-blue-50/70' : 'hover:bg-slate-50'}">
+        <td class="p-2.5 text-center">
+          <input type="checkbox" ${st.marcado ? 'checked' : ''}
+            onchange="alternarItemChecklist('${escaparHTML(item.id)}', this.checked)"
+            class="w-4 h-4 rounded text-blue-600 cursor-pointer" />
+        </td>
+        <td class="p-2.5 font-mono text-xs font-bold text-slate-600">${escaparHTML(item.numero)}</td>
+        <td class="p-2.5 font-mono text-xs text-blue-700 font-semibold">${escaparHTML(item.codigo)}</td>
+        <td class="p-2.5 font-medium text-slate-800">${escaparHTML(item.nome)}</td>
+        <td class="p-2.5 text-center">
+          <input type="number" min="1" value="${st.qtd}"
+            onchange="alterarQtdChecklist('${escaparHTML(item.id)}', this.value)"
+            class="w-16 px-2 py-1 text-center border border-slate-300 rounded text-xs font-semibold" />
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function alternarItemChecklist(itemId, marcado) {
+  if (!estadoChecklist[itemId]) return;
+  estadoChecklist[itemId].marcado = marcado;
+  renderizarTabelaSelecaoChecklist();
+  renderizarFolhaImpressao();
+}
+
+function alterarQtdChecklist(itemId, novaQtd) {
+  if (!estadoChecklist[itemId]) return;
+  estadoChecklist[itemId].qtd = Math.max(1, parseInt(novaQtd, 10) || 1);
+  renderizarFolhaImpressao();
+}
+
+function selecionarTodosChecklist(marcar) {
+  Object.keys(estadoChecklist).forEach(id => {
+    estadoChecklist[id].marcado = marcar;
+  });
+  renderizarTabelaSelecaoChecklist();
+  renderizarFolhaImpressao();
+}
+
+function renderizarFolhaImpressao() {
+  const tbody = document.getElementById('print-checklist-tbody');
+  const contadorSelecao = document.getElementById('checklist-contador-selecionados');
+  const totalImpressao = document.getElementById('print-total-itens');
+  const todosItens = lerStorage(STORAGE_KEYS.ITENS, []);
+
+  const selecionados = Object.entries(estadoChecklist)
+    .filter(([, st]) => st.marcado)
+    .map(([id, st]) => {
+      const item = todosItens.find(i => i.id === id);
+      return item ? { ...item, qtdSelecionada: st.qtd } : null;
+    })
+    .filter(Boolean);
+
+  if (contadorSelecao) contadorSelecao.textContent = selecionados.length;
+  if (totalImpressao) totalImpressao.textContent = selecionados.length;
+  if (!tbody) return;
+
+  if (selecionados.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Nenhum item marcado acima para gerar o checklist.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = selecionados.map(item => `
+    <tr>
+      <td class="p-2 border-r border-slate-300 text-center">
+        <span class="inline-block w-4 h-4 border border-slate-700 rounded-sm"></span>
+      </td>
+      <td class="p-2 border-r border-slate-300 text-center font-mono font-bold">${escaparHTML(item.numero)}</td>
+      <td class="p-2 border-r border-slate-300 font-mono font-semibold">${escaparHTML(item.codigo)}</td>
+      <td class="p-2 border-r border-slate-300">${escaparHTML(item.nome)}</td>
+      <td class="p-2 text-center font-bold">${String(item.qtdSelecionada).padStart(2, '0')}</td>
+    </tr>
+  `).join('');
+}
+
+function salvarEImprimirChecklist() {
+  const select = document.getElementById('checklist-compressor-select');
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+  const todosItens = lerStorage(STORAGE_KEYS.ITENS, []);
+  const comp = compressores.find(c => c.id === select?.value);
+
+  const selecionados = Object.entries(estadoChecklist)
+    .filter(([, st]) => st.marcado)
+    .map(([id, st]) => {
+      const item = todosItens.find(i => i.id === id);
+      return item ? { id: item.id, numero: item.numero, codigo: item.codigo, nome: item.nome, qtd: st.qtd } : null;
+    })
+    .filter(Boolean);
+
+  if (!comp || selecionados.length === 0) {
+    mostrarToast('Selecione pelo menos 1 peça antes de gerar e imprimir o checklist.', 'aviso');
+    return;
+  }
+
+  const historico = lerStorage(STORAGE_KEYS.HISTORICO, []);
+  historico.unshift({
+    id: 'hist_' + Date.now(),
+    data: new Date().toLocaleString('pt-BR'),
+    compressorId: comp.id,
+    compressorTitulo: `${comp.marca} ${comp.modelo}`,
+    cliente: document.getElementById('checklist-cliente')?.value.trim() || 'Não informado',
+    os: document.getElementById('checklist-os')?.value.trim() || '—',
+    itens: selecionados
+  });
+  salvarStorage(STORAGE_KEYS.HISTORICO, historico);
+
+  atualizarCabecalhoImpressao();
+  renderizarFolhaImpressao();
+  window.print();
+}
+
+// =========================================================
+// 7. ABA: HISTÓRICO
+// =========================================================
+function renderizarHistorico() {
+  const container = document.getElementById('lista-historico-container');
+  const historico = lerStorage(STORAGE_KEYS.HISTORICO, []);
+  if (!container) return;
+
+  if (historico.length === 0) {
+    container.innerHTML = `<p class="text-xs text-slate-400">Nenhum checklist salvo ainda.</p>`;
+    return;
+  }
+
+  container.innerHTML = historico.map(reg => `
+    <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+          <span>${escaparHTML(reg.data)}</span>
+          <span>•</span>
+          <span class="font-bold text-slate-700">O.S.: ${escaparHTML(reg.os)}</span>
+        </div>
+        <h3 class="font-bold text-slate-900 text-sm mt-0.5">${escaparHTML(reg.compressorTitulo)}</h3>
+        <p class="text-xs text-slate-600">Cliente: ${escaparHTML(reg.cliente)} | <strong>${reg.itens.length} peças selecionadas</strong></p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}')"
+          class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">
+          Carregar & Imprimir
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function reabrirChecklistHistorico(histId) {
+  const historico = lerStorage(STORAGE_KEYS.HISTORICO, []);
+  const reg = historico.find(h => h.id === histId);
+  if (!reg) return;
+
+  navegarAba('checklist');
+  const select = document.getElementById('checklist-compressor-select');
+  if (select) {
+    select.value = reg.compressorId;
+    carregarItensDoCompressorChecklist();
+  }
+
+  document.getElementById('checklist-cliente').value = reg.cliente === 'Não informado' ? '' : reg.cliente;
+  document.getElementById('checklist-os').value = reg.os === '—' ? '' : reg.os;
+
+  Object.keys(estadoChecklist).forEach(id => {
+    estadoChecklist[id].marcado = false;
+  });
+
+  reg.itens.forEach(itemSalvo => {
+    if (estadoChecklist[itemSalvo.id]) {
+      estadoChecklist[itemSalvo.id].marcado = true;
+      estadoChecklist[itemSalvo.id].qtd = itemSalvo.qtd;
+    }
+  });
+
+  atualizarCabecalhoImpressao();
+  renderizarTabelaSelecaoChecklist();
+  renderizarFolhaImpressao();
+  mostrarToast('Checklist carregado na folha A4!');
+}
+
+// =========================================================
+// 8. INICIALIZAÇÃO DO SISTEMA
+// =========================================================
+function carregarTudoNaInterface() {
+  inicializarBancoDemoSeVazio();
+  renderizarTabelaItens();
+  renderizarListaCompressores();
+  renderizarSeletorItensCompressor();
+  popularSelectCompressoresChecklist();
+  renderizarHistorico();
+  lucide.createIcons();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  configurarFormularioAuth();
+  configurarFormularioItem();
+  configurarFormularioCompressor();
+  carregarTudoNaInterface();
+});
