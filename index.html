@@ -783,7 +783,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Catálogo Geral de Peças</h2>
-            <p class="text-xs text-slate-500">Cadastre peças, códigos, valores unitários e quantidades padrão para vincular aos compressores.</p>
+            <p class="text-xs text-slate-500">Cadastre peças, códigos, valores unitários e vincule aos compressores compatíveis.</p>
           </div>
           <button type="button" id="btn-abrir-form-item" onclick="abrirFormItem()"
             class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow flex items-center justify-center gap-2 transition shrink-0">
@@ -802,48 +802,67 @@
             </button>
           </div>
 
-          <form id="form-item" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <form id="form-item" class="space-y-4">
             <input type="hidden" id="item-id" />
 
-            <div class="sm:col-span-1">
-              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Item</label>
-              <input type="text" id="item-numero" placeholder="36"
-                class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Item</label>
+                <input type="text" id="item-numero" placeholder="36"
+                  class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Código *</label>
+                <input type="text" id="item-codigo" required placeholder="830.1088-0"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+
+              <div class="sm:col-span-4">
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Denominação / Descrição *</label>
+                <input type="text" id="item-nome" required placeholder="Ex: Junta (kit)"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Valor Unit. (R$)</label>
+                <input type="number" id="item-valor" step="0.01" min="0" value="0.00" placeholder="0,00"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-emerald-700 outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+
+              <div class="sm:col-span-1">
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Qtd.</label>
+                <input type="number" id="item-qtd" min="1" value="1" required
+                  class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
             </div>
 
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Código *</label>
-              <input type="text" id="item-codigo" required placeholder="830.1088-0"
-                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+            <!-- Vínculo do Item com um ou mais Compressores -->
+            <div class="space-y-2 pt-1 border-t border-slate-100">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label class="text-xs font-bold uppercase text-slate-700">
+                  Compressores Vinculados (<span id="item-compressores-vinculados-count">0</span>)
+                  <span class="text-[11px] font-normal normal-case text-slate-400 ml-1">(opcional: marque em quais modelos esta peça é utilizada)</span>
+                </label>
+                <input type="text" id="item-filtro-compressores" oninput="renderizarSeletorCompressoresItem()"
+                  placeholder="Filtrar marca ou modelo..."
+                  class="w-full sm:w-56 px-2.5 py-1.5 sm:py-1 text-xs rounded border border-slate-300 outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+
+              <div id="item-lista-selecao-compressores"
+                class="border border-slate-200 rounded-lg max-h-48 overflow-y-auto divide-y divide-slate-100 bg-slate-50/40">
+              </div>
             </div>
 
-            <div class="sm:col-span-4">
-              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Denominação / Descrição *</label>
-              <input type="text" id="item-nome" required placeholder="Ex: Junta (kit)"
-                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
-            </div>
-
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Valor Unit. (R$)</label>
-              <input type="number" id="item-valor" step="0.01" min="0" value="0.00" placeholder="0,00"
-                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-emerald-700 outline-none focus:ring-2 focus:ring-emerald-600" />
-            </div>
-
-            <div class="sm:col-span-1">
-              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Qtd.</label>
-              <input type="number" id="item-qtd" min="1" value="1" required
-                class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
-            </div>
-
-            <div class="sm:col-span-2 flex gap-2">
-              <button type="submit"
-                class="w-full py-2 px-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow flex items-center justify-center gap-1">
-                <i data-lucide="save" class="w-4 h-4"></i>
-                <span>Salvar</span>
-              </button>
+            <div class="flex justify-end gap-2 pt-2">
               <button type="button" onclick="fecharFormItem()"
-                class="py-2 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">
+                class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">
                 Cancelar
+              </button>
+              <button type="submit"
+                class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow flex items-center justify-center gap-1.5">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Salvar Item</span>
               </button>
             </div>
           </form>
@@ -859,12 +878,13 @@
           </div>
 
           <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-[520px]">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[540px]">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[600px]">
               <thead class="bg-slate-100 text-slate-700 text-[11px] sm:text-xs uppercase sticky top-0">
                 <tr>
                   <th class="p-2.5 sm:p-3 w-16 sm:w-20">Item</th>
                   <th class="p-2.5 sm:p-3 w-28 sm:w-36">Código</th>
                   <th class="p-2.5 sm:p-3">Denominação</th>
+                  <th class="p-2.5 sm:p-3 w-40 sm:w-48">Compressores</th>
                   <th class="p-2.5 sm:p-3 w-28 sm:w-32 text-right">Valor Unit.</th>
                   <th class="p-2.5 sm:p-3 w-20 sm:w-24 text-center">Qtd. Padrão</th>
                   <th class="p-2.5 sm:p-3 w-24 sm:w-28 text-right">Ações</th>
