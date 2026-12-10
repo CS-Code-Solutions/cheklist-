@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
 let modoAuthAtual = 'login';
 let estadoChecklist = {}; // { [itemId]: { marcado: boolean, qtd: number } }
 let itensSelecionadosNoFormCompressor = new Set();
+let itensNaOS = []; // [{ id, numero, codigo, nome, qtd }]
 
 // =========================================================
 // 1. UTILITÁRIOS DE SEGURANÇA E PERSISTÊNCIA LOCAL
@@ -81,6 +82,7 @@ function resetarBaseDemo() {
   salvarStorage(STORAGE_KEYS.ITENS, window.COMPRESSOR_TECH_SEED.itens);
   salvarStorage(STORAGE_KEYS.COMPRESSORES, window.COMPRESSOR_TECH_SEED.compressores);
   salvarStorage(STORAGE_KEYS.HISTORICO, []);
+  itensNaOS = [];
   carregarTudoNaInterface();
   mostrarToast('Base de demonstração restaurada com sucesso!');
 }
@@ -194,6 +196,7 @@ function navegarAba(aba) {
   });
 
   if (aba === 'checklist') popularSelectCompressoresChecklist();
+  if (aba === 'os') renderizarFolhaOS();
   if (aba === 'compressores') {
     renderizarListaCompressores();
     renderizarSeletorItensCompressor();
@@ -609,19 +612,22 @@ function selecionarTodosChecklist(marcar) {
   renderizarFolhaImpressao();
 }
 
+function obterItensMarcadosChecklist() {
+  const todosItens = lerStorage(STORAGE_KEYS.ITENS, []);
+  return Object.entries(estadoChecklist)
+    .filter(([, st]) => st.marcado)
+    .map(([id, st]) => {
+      const item = todosItens.find(i => i.id === id);
+      return item ? { id: item.id, numero: item.numero, codigo: item.codigo, nome: item.nome, qtd: st.qtd } : null;
+    })
+    .filter(Boolean);
+}
+
 function renderizarFolhaImpressao() {
   const tbody = document.getElementById('print-checklist-tbody');
   const contadorSelecao = document.getElementById('checklist-contador-selecionados');
   const totalImpressao = document.getElementById('print-total-itens');
-  const todosItens = lerStorage(STORAGE_KEYS.ITENS, []);
-
-  const selecionados = Object.entries(estadoChecklist)
-    .filter(([, st]) => st.marcado)
-    .map(([id, st]) => {
-      const item = todosItens.find(i => i.id === id);
-      return item ? { ...item, qtdSelecionada: st.qtd } : null;
-    })
-    .filter(Boolean);
+  const selecionados = obterItensMarcadosChecklist();
 
   if (contadorSelecao) contadorSelecao.textContent = selecionados.length;
   if (totalImpressao) totalImpressao.textContent = selecionados.length;
@@ -640,7 +646,7 @@ function renderizarFolhaImpressao() {
       <td class="p-2 border-r border-slate-300 text-center font-mono font-bold">${escaparHTML(item.numero)}</td>
       <td class="p-2 border-r border-slate-300 font-mono font-semibold">${escaparHTML(item.codigo)}</td>
       <td class="p-2 border-r border-slate-300">${escaparHTML(item.nome)}</td>
-      <td class="p-2 text-center font-bold">${String(item.qtdSelecionada).padStart(2, '0')}</td>
+      <td class="p-2 text-center font-bold">${String(item.qtd).padStart(2, '0')}</td>
     </tr>
   `).join('');
 }
@@ -648,16 +654,8 @@ function renderizarFolhaImpressao() {
 function salvarEImprimirChecklist() {
   const select = document.getElementById('checklist-compressor-select');
   const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
-  const todosItens = lerStorage(STORAGE_KEYS.ITENS, []);
   const comp = compressores.find(c => c.id === select?.value);
-
-  const selecionados = Object.entries(estadoChecklist)
-    .filter(([, st]) => st.marcado)
-    .map(([id, st]) => {
-      const item = todosItens.find(i => i.id === id);
-      return item ? { id: item.id, numero: item.numero, codigo: item.codigo, nome: item.nome, qtd: st.qtd } : null;
-    })
-    .filter(Boolean);
+  const selecionados = obterItensMarcadosChecklist();
 
   if (!comp || selecionados.length === 0) {
     mostrarToast('Selecione pelo menos 1 peça antes de gerar e imprimir o checklist.', 'aviso');
@@ -678,11 +676,131 @@ function salvarEImprimirChecklist() {
 
   atualizarCabecalhoImpressao();
   renderizarFolhaImpressao();
+  document.body.classList.add('printing-checklist');
   window.print();
+  document.body.classList.remove('printing-checklist');
 }
 
 // =========================================================
-// 7. ABA: HISTÓRICO
+// 7. ABA: GERAR ORDEM DE SERVIÇO (BASE DA IMAGEM)
+// =========================================================
+function enviarChecklistParaOS() {
+  const selecionados = obterItensMarcadosChecklist();
+  if (selecionados.length === 0) {
+    mostrarToast('Marque pelo menos 1 item no checklist antes de enviar para a O.S.', 'aviso');
+    return;
+  }
+
+  const select = document.getElementById('checklist-compressor-select');
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+  const comp = compressores.find(c => c.id === select?.value);
+  const clienteChecklist = document.getElementById('checklist-cliente')?.value.trim();
+  const osChecklist = document.getElementById('checklist-os')?.value.trim();
+
+  if (comp) {
+    document.getElementById('os-obj-marca').value = comp.marca;
+    document.getElementById('os-obj-modelo').value = comp.modelo;
+  }
+  if (clienteChecklist) {
+    document.getElementById('os-cliente-nome').value = clienteChecklist;
+  }
+  if (osChecklist) {
+    document.getElementById('os-numero').value = osChecklist;
+  }
+
+  itensNaOS = selecionados.map(i => ({ ...i }));
+  navegarAba('os');
+  renderizarFolhaOS();
+  mostrarToast(`${itensNaOS.length} item(ns) enviado(s) para a Ordem de Serviço!`);
+}
+
+function sincronizarItensChecklistNaOS() {
+  const selecionados = obterItensMarcadosChecklist();
+  if (selecionados.length === 0) {
+    mostrarToast('Nenhum item marcado no checklist atual.', 'aviso');
+    return;
+  }
+  itensNaOS = selecionados.map(i => ({ ...i }));
+  renderizarFolhaOS();
+  mostrarToast('Itens do checklist atualizados na O.S.!');
+}
+
+function renderizarFolhaOS() {
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val || '—';
+  };
+
+  setText('os-view-emitente-nome', document.getElementById('os-emitente-nome')?.value.trim());
+  setText('os-view-emitente-doc', document.getElementById('os-emitente-doc')?.value.trim());
+  setText('os-view-emitente-contato', document.getElementById('os-emitente-contato')?.value.trim());
+  setText('os-view-numero', document.getElementById('os-numero')?.value.trim());
+
+  setText('os-view-cliente-nome', document.getElementById('os-cliente-nome')?.value.trim());
+  setText('os-view-cliente-email', document.getElementById('os-cliente-email')?.value.trim());
+
+  const dataChamadoRaw = document.getElementById('os-data-chamado')?.value;
+  const dataChamadoFormatada = dataChamadoRaw
+    ? new Date(dataChamadoRaw + 'T12:00:00').toLocaleDateString('pt-BR')
+    : '—';
+  setText('os-view-data-chamado', dataChamadoFormatada);
+
+  setText('os-view-cliente-endereco', document.getElementById('os-cliente-endereco')?.value.trim());
+  setText('os-view-cliente-fone', document.getElementById('os-cliente-fone')?.value.trim());
+  setText('os-view-cliente-doc', document.getElementById('os-cliente-doc')?.value.trim());
+
+  setText('os-view-tipo-atendimento', document.getElementById('os-tipo-atendimento')?.value.trim() || 'BANCADA');
+  setText('os-view-atendente', document.getElementById('os-atendente')?.value.trim());
+  setText('os-view-tempo-hora', document.getElementById('os-tempo-hora')?.value.trim());
+  setText('os-view-datas-exec-entrega', document.getElementById('os-datas-exec-entrega')?.value.trim());
+
+  setText('os-view-obj-descricao', document.getElementById('os-obj-descricao')?.value.trim() || 'COMPRESSOR DE AR');
+  setText('os-view-obj-marca', document.getElementById('os-obj-marca')?.value.trim());
+  setText('os-view-obj-modelo', document.getElementById('os-obj-modelo')?.value.trim());
+  setText('os-view-obj-acessorios', document.getElementById('os-obj-acessorios')?.value.trim());
+  setText('os-view-obj-serie', document.getElementById('os-obj-serie')?.value.trim());
+  setText('os-view-obj-problema', document.getElementById('os-obj-problema')?.value.trim());
+
+  const garantia = document.getElementById('os-obj-garantia')?.value.trim();
+  const controle = document.getElementById('os-obj-controle')?.value.trim();
+  const resumoGarantiaControle = [garantia, controle ? `Controle: ${controle}` : ''].filter(Boolean).join(' | ');
+  setText('os-view-obj-garantia-controle', resumoGarantiaControle);
+
+  setText('os-view-pagamento', document.getElementById('os-pagamento')?.value.trim());
+  setText('os-view-total-pecas', document.getElementById('os-total-pecas')?.value.trim() || 'R$ 0,0000');
+  setText('os-view-total-servicos', document.getElementById('os-total-servicos')?.value.trim() || 'R$ 0,0000');
+  setText('os-view-total-ordem', document.getElementById('os-total-pecas')?.value.trim() || 'R$ 0,0000');
+
+  const listaContainer = document.getElementById('os-view-lista-itens');
+  const qtdBadge = document.getElementById('os-view-qtd-itens');
+  if (qtdBadge) qtdBadge.textContent = `${itensNaOS.length} item(ns)`;
+
+  if (!listaContainer) return;
+
+  if (itensNaOS.length === 0) {
+    listaContainer.innerHTML = `<p class="text-slate-400 italic text-[11px]">Nenhum item do checklist selecionado ainda. Marque os itens na aba "Gerar Checklist" e clique em "Enviar para O.S.".</p>`;
+    return;
+  }
+
+  listaContainer.innerHTML = itensNaOS.map(item => `
+    <div class="flex items-baseline justify-between border-b border-dotted border-slate-300 pb-1">
+      <span>
+        <strong>${String(item.qtd).padStart(2, '0')}</strong> - ${escaparHTML(item.nome)}
+      </span>
+      <span class="font-bold text-slate-800">${escaparHTML(item.codigo)}</span>
+    </div>
+  `).join('');
+}
+
+function imprimirOrdemServico() {
+  renderizarFolhaOS();
+  document.body.classList.add('printing-os');
+  window.print();
+  document.body.classList.remove('printing-os');
+}
+
+// =========================================================
+// 8. HISTÓRICO
 // =========================================================
 function renderizarHistorico() {
   const container = document.getElementById('lista-historico-container');
@@ -705,17 +823,21 @@ function renderizarHistorico() {
         <h3 class="font-bold text-slate-900 text-sm mt-0.5">${escaparHTML(reg.compressorTitulo)}</h3>
         <p class="text-xs text-slate-600">Cliente: ${escaparHTML(reg.cliente)} | <strong>${reg.itens.length} peças selecionadas</strong></p>
       </div>
-      <div class="flex gap-2">
-        <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}')"
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', false)"
           class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">
-          Carregar & Imprimir
+          Carregar Checklist
+        </button>
+        <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', true)"
+          class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-lg">
+          Enviar para O.S.
         </button>
       </div>
     </div>
   `).join('');
 }
 
-function reabrirChecklistHistorico(histId) {
+function reabrirChecklistHistorico(histId, mandarParaOS = false) {
   const historico = lerStorage(STORAGE_KEYS.HISTORICO, []);
   const reg = historico.find(h => h.id === histId);
   if (!reg) return;
@@ -744,11 +866,16 @@ function reabrirChecklistHistorico(histId) {
   atualizarCabecalhoImpressao();
   renderizarTabelaSelecaoChecklist();
   renderizarFolhaImpressao();
-  mostrarToast('Checklist carregado na folha A4!');
+
+  if (mandarParaOS) {
+    enviarChecklistParaOS();
+  } else {
+    mostrarToast('Checklist carregado na folha A4!');
+  }
 }
 
 // =========================================================
-// 8. INICIALIZAÇÃO DO SISTEMA
+// 9. INICIALIZAÇÃO DO SISTEMA
 // =========================================================
 function carregarTudoNaInterface() {
   inicializarBancoDemoSeVazio();
@@ -756,6 +883,7 @@ function carregarTudoNaInterface() {
   renderizarListaCompressores();
   renderizarSeletorItensCompressor();
   popularSelectCompressoresChecklist();
+  renderizarFolhaOS();
   renderizarHistorico();
   lucide.createIcons();
 }
