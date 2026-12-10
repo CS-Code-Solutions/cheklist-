@@ -7,7 +7,7 @@
 
   function lerSessao() {
     try {
-      const raw = localStorage.getItem(SESSION_KEY);
+      const raw = window.localStorage ? window.localStorage.getItem(SESSION_KEY) : null;
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       return null;
@@ -22,11 +22,15 @@
     const logado = Boolean(sessao && sessao.email);
 
     if (authScreen) {
+      authScreen.classList.toggle('hidden', logado);
       authScreen.style.display = logado ? 'none' : 'flex';
     }
+
     if (appShell) {
+      appShell.classList.toggle('hidden', !logado);
       appShell.style.display = logado ? 'flex' : 'none';
     }
+
     if (userDisplay && logado) {
       userDisplay.textContent = sessao.nome || sessao.email;
     }
@@ -35,12 +39,14 @@
   const sessaoInicial = lerSessao();
   const styleTag = document.createElement('style');
   styleTag.id = 'anti-flicker-inline-style';
+
   if (sessaoInicial && sessaoInicial.email) {
     styleTag.textContent = '#auth-screen{display:none!important}#app-shell{display:flex!important}';
   } else {
     styleTag.textContent = '#auth-screen{display:flex!important}#app-shell{display:none!important}';
   }
-  document.head.appendChild(styleTag);
+
+  (document.head || document.documentElement).appendChild(styleTag);
 
   document.addEventListener('DOMContentLoaded', () => {
     const inlineStyle = document.getElementById('anti-flicker-inline-style');
