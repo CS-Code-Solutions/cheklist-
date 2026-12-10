@@ -1,9 +1,9 @@
 (function () {
   const SESSION_KEY = 'ct_sessao_demo_v1';
+  const LOGO_PATH = 'klogo.png';
   const root = document.documentElement;
   let isRevealed = false;
 
-  // Lê sessão salva antes mesmo do <body> existir
   let sessao = null;
   try {
     const raw = localStorage.getItem(SESSION_KEY);
@@ -12,7 +12,6 @@
     sessao = null;
   }
 
-  // Injeta regras CSS imediatas no <head> para evitar qualquer FOUC (piscada)
   const style = document.createElement('style');
   style.id = 'anti-flicker-style';
   style.textContent = `
@@ -22,16 +21,15 @@
     html.af-auth-false #app-shell { display: none !important; }
     html.af-not-admin .admin-only-item { display: none !important; }
     html.af-locked body { opacity: 0 !important; visibility: hidden !important; }
+    img.logo-brand { object-fit: contain; }
   `;
   document.head.appendChild(style);
 
-  // Define estado inicial em 0ms
   if (sessao && sessao.email) {
     root.classList.add('af-auth-true');
     root.classList.add(sessao.ehAdmin !== false ? 'af-is-admin' : 'af-not-admin');
     isRevealed = true;
 
-    // Hidrata o nome/e-mail do usuário no cabeçalho no exato milissegundo em que surgir no DOM
     const hidratarCabecalho = () => {
       const elEmail = document.getElementById('user-email-display');
       if (elEmail && elEmail.textContent !== sessao.nome) {
@@ -55,7 +53,21 @@
     isRevealed = true;
   }
 
-  // API global para alternar estado após login/logout sem flicker
+  const aplicarLogos = () => {
+    document.querySelectorAll('img.logo-brand').forEach((img) => {
+      if (!img.getAttribute('src')) {
+        img.setAttribute('src', LOGO_PATH);
+      }
+    });
+  };
+
+  const logoObserver = new MutationObserver(aplicarLogos);
+  logoObserver.observe(root, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => {
+    aplicarLogos();
+    logoObserver.disconnect();
+  });
+
   window.AntiFlicker = {
     setLoggedIn(usuario) {
       root.classList.remove('af-auth-false', 'af-locked');
@@ -66,10 +78,12 @@
       if (elEmail && usuario) {
         elEmail.textContent = usuario.nome || usuario.email;
       }
+      aplicarLogos();
     },
     setLoggedOut() {
       root.classList.remove('af-auth-true', 'af-is-admin', 'af-not-admin', 'af-locked');
       root.classList.add('af-auth-false');
+      aplicarLogos();
     },
     isReady: () => isRevealed
   };
