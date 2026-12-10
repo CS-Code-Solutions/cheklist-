@@ -8,7 +8,6 @@
   --cor-acao: #2563eb;
 }
 
-/* Scrollbar discreta e limpa */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -27,7 +26,6 @@
   background: #94a3b8;
 }
 
-/* Proteção básica contra arraste acidental de ícones */
 img, svg {
   user-select: none;
   -webkit-user-drag: none;
@@ -39,13 +37,13 @@ img, svg {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 12mm;
+    margin: 10mm;
   }
 
   body {
     background: #ffffff !important;
     color: #000000 !important;
-    font-size: 11pt !important;
+    font-size: 10.5pt !important;
   }
 
   .no-print,
@@ -59,7 +57,7 @@ img, svg {
 
   #app-shell,
   main,
-  #view-checklist {
+  section.tab-view:not(.hidden) {
     display: block !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -67,9 +65,18 @@ img, svg {
     width: 100% !important;
   }
 
-  #print-sheet {
+  body.printing-os .print-checklist-area {
+    display: none !important;
+  }
+
+  body.printing-checklist .print-os-area {
+    display: none !important;
+  }
+
+  #print-sheet,
+  #print-os-sheet {
     box-shadow: none !important;
-    border: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
