@@ -6,36 +6,36 @@
   <title>CompressorTech | Gestão de Peças, Checklist & Ordem de Serviço</title>
 
   <!-- 1. Anti-FOUC obrigatório antes de qualquer CSS ou renderização -->
-  <script src="js/anti-flicker.js?v=5"></script>
+  <script src="js/anti-flicker.js?v=6"></script>
 
   <!-- 2. Tailwind CSS & Ícones Lucide -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- 3. Estilos Globais e Regras de Impressão A4 -->
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
   <!-- =========================================================
        TELA DE AUTENTICAÇÃO (CONTROLADA PELO ANTI-FLICKER)
   ========================================================== -->
-  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 no-print">
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-3 sm:p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 no-print">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
-      <div class="bg-slate-900 p-6 text-center border-b border-slate-800">
-        <div class="inline-flex items-center justify-center h-16 px-3 rounded-xl bg-white/95 mb-3 shadow-lg">
+      <div class="bg-slate-900 p-5 sm:p-6 text-center border-b border-slate-800">
+        <div class="inline-flex items-center justify-center h-14 sm:h-16 px-3 rounded-xl bg-white/95 mb-3 shadow-lg">
           <img src="klogo.png" alt="Logo klogo"
             onerror="this.style.display='none'; document.getElementById('login-logo-fallback').classList.remove('hidden');"
-            class="logo-brand h-12 w-auto max-w-[180px] object-contain select-none pointer-events-none" />
+            class="logo-brand h-10 sm:h-12 w-auto max-w-[160px] sm:max-w-[180px] object-contain select-none pointer-events-none" />
           <div id="login-logo-fallback" class="hidden w-12 h-12 rounded-lg bg-amber-500 text-slate-950 items-center justify-center">
             <i data-lucide="wrench" class="w-6 h-6"></i>
           </div>
         </div>
-        <h1 class="text-2xl font-bold text-white tracking-tight">CompressorTech</h1>
-        <p class="text-slate-400 text-sm mt-1">Checklist Técnico, O.S. & Catálogo Multimarcas</p>
+        <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">CompressorTech</h1>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1">Checklist Técnico, O.S. & Catálogo Multimarcas</p>
       </div>
 
-      <div class="p-6 space-y-5">
+      <div class="p-4 sm:p-6 space-y-5">
         <div class="flex rounded-lg bg-slate-100 p-1">
           <button type="button" id="tab-login" onclick="alternarModoAuth('login')" class="flex-1 py-2 text-sm font-semibold rounded-md bg-white text-slate-900 shadow-sm transition">
             Entrar
@@ -96,24 +96,24 @@
   <div id="app-shell" class="min-h-screen flex-col">
 
     <!-- Cabeçalho Superior -->
-    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 no-print border-b border-slate-800">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="h-11 px-2.5 rounded-lg bg-white/95 flex items-center justify-center shadow">
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 no-print border-b border-slate-800 overflow-x-clip">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div class="h-10 sm:h-11 px-2 sm:px-2.5 rounded-lg bg-white/95 flex items-center justify-center shadow shrink-0">
             <img src="klogo.png" alt="Logo klogo"
               onerror="this.style.display='none'; document.getElementById('header-logo-fallback').classList.remove('hidden');"
-              class="logo-brand h-8 w-auto max-w-[120px] object-contain select-none pointer-events-none" />
-            <div id="header-logo-fallback" class="hidden w-9 h-9 rounded-lg bg-amber-500 text-slate-950 items-center justify-center">
-              <i data-lucide="wrench" class="w-5 h-5"></i>
+              class="logo-brand h-7 sm:h-8 w-auto max-w-[88px] sm:max-w-[120px] object-contain select-none pointer-events-none" />
+            <div id="header-logo-fallback" class="hidden w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-500 text-slate-950 items-center justify-center">
+              <i data-lucide="wrench" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             </div>
           </div>
-          <div>
-            <span class="font-bold text-lg tracking-tight block leading-none">CompressorTech</span>
-            <span class="text-[11px] text-amber-400 font-medium">Checklist, O.S. & Peças Multimarcas</span>
+          <div class="min-w-0">
+            <span class="font-bold text-base sm:text-lg tracking-tight block leading-tight truncate">CompressorTech</span>
+            <span class="text-[10px] sm:text-[11px] text-amber-400 font-medium block leading-tight truncate">Checklist, O.S. & Peças Multimarcas</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <span class="hidden md:inline-flex items-center gap-1.5 text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             Modo Local (Demo)
@@ -125,13 +125,13 @@
           </div>
 
           <button type="button" onclick="resetarBaseDemo()" title="Restaurar dados iniciais de demonstração"
-            class="p-2 text-slate-300 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition text-xs flex items-center gap-1">
+            class="p-2 text-slate-300 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition text-xs flex items-center gap-1 shrink-0">
             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             <span class="hidden lg:inline">Resetar Demo</span>
           </button>
 
           <button type="button" onclick="realizarLogout()"
-            class="px-3 py-1.5 bg-red-600/90 hover:bg-red-600 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+            class="px-2.5 sm:px-3 py-1.5 bg-red-600/90 hover:bg-red-600 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1 shrink-0">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             <span>Sair</span>
           </button>
@@ -140,34 +140,34 @@
 
       <!-- Barra de Navegação Principal -->
       <nav class="bg-slate-800/90 border-t border-slate-700/80 overflow-x-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 sm:space-x-2">
+        <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 flex space-x-1 sm:space-x-2">
           <button type="button" data-tab="checklist" onclick="navegarAba('checklist')"
-            class="nav-tab active flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-amber-400 text-amber-400 whitespace-nowrap transition">
-            <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+            class="nav-tab active flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border-b-2 border-amber-400 text-amber-400 whitespace-nowrap transition">
+            <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
             <span>Gerar Checklist</span>
           </button>
 
           <button type="button" data-tab="os" onclick="navegarAba('os')"
-            class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
-            <i data-lucide="file-text" class="w-4 h-4"></i>
+            class="nav-tab flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
             <span>Gerar Ordem de Serviço</span>
           </button>
 
           <button type="button" data-tab="compressores" onclick="navegarAba('compressores')"
-            class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
-            <i data-lucide="cpu" class="w-4 h-4"></i>
+            class="nav-tab flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
+            <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
             <span>Compressores</span>
           </button>
 
           <button type="button" data-tab="itens" onclick="navegarAba('itens')"
-            class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
-            <i data-lucide="package" class="w-4 h-4"></i>
+            class="nav-tab flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
+            <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
             <span>Cadastro de Itens</span>
           </button>
 
           <button type="button" data-tab="historico" onclick="navegarAba('historico')"
-            class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
-            <i data-lucide="history" class="w-4 h-4"></i>
+            class="nav-tab flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
+            <i data-lucide="history" class="w-4 h-4 shrink-0"></i>
             <span>Histórico</span>
           </button>
         </div>
@@ -175,41 +175,41 @@
     </header>
 
     <!-- Conteúdo Principal -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 overflow-x-clip">
 
       <!-- =====================================================
            ABA 1: GERAR CHECKLIST & IMPRESSÃO
       ====================================================== -->
-      <section id="view-checklist" class="tab-view space-y-6">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 no-print space-y-5">
+      <section id="view-checklist" class="tab-view space-y-5 sm:space-y-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 no-print space-y-4 sm:space-y-5">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">1. Selecione o Compressor e os Itens de Revisão</h2>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">1. Selecione o Compressor e os Itens de Revisão</h2>
               <p class="text-xs text-slate-500">Marque apenas as peças necessárias para manutenção/orçamento, imprima ou envie para a Ordem de Serviço.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
               <button type="button" onclick="selecionarTodosChecklist(true)"
-                class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                class="px-3 py-2 sm:py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition text-center">
                 Marcar Todos
               </button>
               <button type="button" onclick="selecionarTodosChecklist(false)"
-                class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                class="px-3 py-2 sm:py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition text-center">
                 Desmarcar Todos
               </button>
               <button type="button" onclick="enviarChecklistParaOS()"
-                class="px-3.5 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow flex items-center gap-1.5 transition">
-                <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+                class="px-3.5 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="file-plus-2" class="w-4 h-4 shrink-0"></i>
                 <span>Enviar para O.S.</span>
               </button>
               <button type="button" onclick="salvarEImprimirChecklist()"
-                class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow flex items-center gap-2 transition">
-                <i data-lucide="printer" class="w-4 h-4"></i>
-                <span>Salvar & Imprimir Checklist</span>
+                class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow flex items-center justify-center gap-2 transition">
+                <i data-lucide="printer" class="w-4 h-4 shrink-0"></i>
+                <span>Salvar & Imprimir</span>
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">
             <div class="md:col-span-2">
               <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Compressor / Modelo *</label>
               <select id="checklist-compressor-select" onchange="carregarItensDoCompressorChecklist()"
@@ -234,10 +234,10 @@
             <div class="relative flex-1">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
               <input type="text" id="checklist-busca-item" oninput="renderizarTabelaSelecaoChecklist()"
-                placeholder="Filtrar peças vinculadas por código, item ou denominação..."
-                class="w-full pl-9 pr-3 py-1.5 rounded-md border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-600" />
+                placeholder="Filtrar peças por código, item ou nome..."
+                class="w-full pl-9 pr-3 py-2 sm:py-1.5 rounded-md border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-600" />
             </div>
-            <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700">
+            <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3 text-xs font-semibold text-slate-700">
               <span>
                 Selecionados:
                 <span id="checklist-contador-selecionados" class="inline-block px-2 py-0.5 bg-blue-600 text-white rounded-full ml-1">0</span>
@@ -250,16 +250,16 @@
           </div>
 
           <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-[380px]">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead class="bg-slate-100 text-slate-700 text-xs uppercase sticky top-0 z-10">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[540px]">
+              <thead class="bg-slate-100 text-slate-700 text-[11px] sm:text-xs uppercase sticky top-0 z-10">
                 <tr>
-                  <th class="p-3 w-10 text-center">Sel.</th>
-                  <th class="p-3 w-16">Item</th>
-                  <th class="p-3 w-28">Código</th>
-                  <th class="p-3">Denominação / Peça</th>
-                  <th class="p-3 w-28 text-right">Valor Unit.</th>
-                  <th class="p-3 w-24 text-center">Qtd.</th>
-                  <th class="p-3 w-28 text-right">Subtotal</th>
+                  <th class="p-2.5 sm:p-3 w-10 text-center">Sel.</th>
+                  <th class="p-2.5 sm:p-3 w-14 sm:w-16">Item</th>
+                  <th class="p-2.5 sm:p-3 w-24 sm:w-28">Código</th>
+                  <th class="p-2.5 sm:p-3">Denominação / Peça</th>
+                  <th class="p-2.5 sm:p-3 w-24 sm:w-28 text-right">Valor Unit.</th>
+                  <th class="p-2.5 sm:p-3 w-20 sm:w-24 text-center">Qtd.</th>
+                  <th class="p-2.5 sm:p-3 w-24 sm:w-28 text-right">Subtotal</th>
                 </tr>
               </thead>
               <tbody id="checklist-itens-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -268,14 +268,14 @@
         </div>
 
         <!-- FOLHA A4 DE CHECKLIST -->
-        <div id="print-sheet" class="bg-white rounded-xl shadow-md border border-slate-300 p-6 sm:p-8 print-checklist-area">
-          <div class="border-b-2 border-slate-900 pb-4 mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider rounded">Checklist Técnico</span>
+        <div id="print-sheet" class="bg-white rounded-xl shadow-md border border-slate-300 p-4 sm:p-8 print-checklist-area">
+          <div class="border-b-2 border-slate-900 pb-4 mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 bg-slate-900 text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider rounded">Checklist Técnico</span>
                 <span id="print-os-badge" class="text-xs font-bold text-slate-600">O.S.: —</span>
               </div>
-              <h3 id="print-compressor-titulo" class="text-xl font-extrabold text-slate-900 mt-1">Selecione um compressor</h3>
+              <h3 id="print-compressor-titulo" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Selecione um compressor</h3>
               <p id="print-compressor-subtitulo" class="text-xs text-slate-600"></p>
             </div>
             <div class="text-left sm:text-right text-xs text-slate-600 space-y-0.5">
@@ -285,24 +285,26 @@
             </div>
           </div>
 
-          <table class="w-full text-left border-collapse text-xs sm:text-sm border border-slate-400">
-            <thead>
-              <tr class="bg-slate-100 border-b border-slate-400 text-slate-900 uppercase text-[11px]">
-                <th class="p-2 border-r border-slate-400 w-10 text-center">OK</th>
-                <th class="p-2 border-r border-slate-400 w-14 text-center">Item</th>
-                <th class="p-2 border-r border-slate-400 w-28">Código</th>
-                <th class="p-2 border-r border-slate-400">Denominação da Peça</th>
-                <th class="p-2 border-r border-slate-400 w-14 text-center">Qtd.</th>
-                <th class="p-2 border-r border-slate-400 w-24 text-right">V. Unit.</th>
-                <th class="p-2 w-24 text-right">Subtotal</th>
-              </tr>
-            </thead>
-            <tbody id="print-checklist-tbody" class="divide-y divide-slate-300">
-              <tr>
-                <td colspan="7" class="p-6 text-center text-slate-400">Nenhum item marcado acima para gerar o checklist.</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm border border-slate-400 min-w-[520px]">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-400 text-slate-900 uppercase text-[11px]">
+                  <th class="p-2 border-r border-slate-400 w-10 text-center">OK</th>
+                  <th class="p-2 border-r border-slate-400 w-14 text-center">Item</th>
+                  <th class="p-2 border-r border-slate-400 w-28">Código</th>
+                  <th class="p-2 border-r border-slate-400">Denominação da Peça</th>
+                  <th class="p-2 border-r border-slate-400 w-14 text-center">Qtd.</th>
+                  <th class="p-2 border-r border-slate-400 w-24 text-right">V. Unit.</th>
+                  <th class="p-2 w-24 text-right">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody id="print-checklist-tbody" class="divide-y divide-slate-300">
+                <tr>
+                  <td colspan="7" class="p-6 text-center text-slate-400">Nenhum item marcado acima para gerar o checklist.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
           <div class="mt-6 pt-4 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-slate-600">
             <div>
@@ -312,7 +314,7 @@
               </div>
             </div>
             <div class="flex flex-col justify-end">
-              <div class="border-t border-slate-800 pt-1 text-center font-semibold text-slate-800 mt-10">
+              <div class="border-t border-slate-800 pt-1 text-center font-semibold text-slate-800 mt-8 sm:mt-10">
                 Assinatura do Técnico / Responsável
               </div>
             </div>
@@ -323,42 +325,42 @@
       <!-- =====================================================
            ABA 2: GERAR ORDEM DE SERVIÇO (BASE DA IMAGEM)
       ====================================================== -->
-      <section id="view-os" class="tab-view hidden space-y-6">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 no-print space-y-5">
+      <section id="view-os" class="tab-view hidden space-y-5 sm:space-y-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 no-print space-y-4 sm:space-y-5">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Gerar Ordem de Serviço</h2>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Gerar Ordem de Serviço</h2>
               <p class="text-xs text-slate-500">Selecione um checklist já salvo do histórico ou puxe os itens marcados no checklist atual.</p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
               <button type="button" onclick="sincronizarItensChecklistNaOS()"
-                class="px-3.5 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg flex items-center gap-1.5">
-                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                <span>Puxar Checklist Atual</span>
+                class="px-3.5 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg flex items-center justify-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
+                <span>Puxar Checklist</span>
               </button>
               <button type="button" onclick="imprimirOrdemServico()"
-                class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow flex items-center gap-1.5">
-                <i data-lucide="printer" class="w-4 h-4"></i>
+                class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow flex items-center justify-center gap-1.5">
+                <i data-lucide="printer" class="w-4 h-4 shrink-0"></i>
                 <span>Imprimir O.S.</span>
               </button>
             </div>
           </div>
 
           <!-- Seletor de Checklist Salvo no Histórico -->
-          <div class="bg-amber-50/80 border border-amber-300/80 rounded-xl p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            <div class="md:col-span-8">
+          <div class="bg-amber-50/80 border border-amber-300/80 rounded-xl p-3 sm:p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-8 min-w-0">
               <label class="block text-[11px] font-extrabold uppercase text-amber-950 mb-1">
                 Selecionar Checklist Já Salvo no Histórico
               </label>
               <select id="os-historico-select"
-                class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500">
+                class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 truncate">
                 <option value="">— Nenhum checklist salvo no histórico ainda —</option>
               </select>
             </div>
             <div class="md:col-span-4">
               <button type="button" onclick="carregarChecklistHistoricoNaOS()"
-                class="w-full py-2 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold rounded-lg shadow flex items-center justify-center gap-1.5 transition">
-                <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                class="w-full py-2.5 sm:py-2 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold rounded-lg shadow flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="download-cloud" class="w-4 h-4 shrink-0"></i>
                 <span>Carregar Checklist Salvo na O.S.</span>
               </button>
             </div>
@@ -496,7 +498,7 @@
           </div>
 
           <!-- Valores e Condições -->
-          <div class="border-t border-slate-100 pt-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div class="border-t border-slate-100 pt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Total das Peças (Automático)</label>
               <input type="text" id="os-total-pecas" readonly value="R$ 0,00"
@@ -521,63 +523,63 @@
         </div>
 
         <!-- FOLHA A4 DE ORDEM DE SERVIÇO -->
-        <div id="print-os-sheet" class="bg-white rounded-xl shadow-md border border-slate-400 p-5 sm:p-7 print-os-area text-slate-900">
+        <div id="print-os-sheet" class="bg-white rounded-xl shadow-md border border-slate-400 p-4 sm:p-7 print-os-area text-slate-900">
           <div class="text-center font-extrabold text-sm tracking-wider uppercase border-b-2 border-slate-900 pb-1.5 mb-2">
             ORDEM DE SERVIÇO
           </div>
 
-          <div class="grid grid-cols-12 border border-slate-700 text-[11px]">
-            <div class="col-span-9 p-2 border-r border-slate-700 space-y-0.5">
+          <div class="grid grid-cols-1 sm:grid-cols-12 border border-slate-700 text-[11px]">
+            <div class="sm:col-span-9 p-2 border-b sm:border-b-0 sm:border-r border-slate-700 space-y-0.5 break-words">
               <p class="font-extrabold text-xs uppercase" id="os-view-emitente-nome">KARBON COMERCIAL E INDUSTRIAL LTDA</p>
               <p id="os-view-emitente-doc" class="text-[10px] text-slate-700"></p>
               <p id="os-view-emitente-contato" class="text-[10px] text-slate-700"></p>
             </div>
-            <div class="col-span-3 p-2 flex flex-col justify-center items-center text-center bg-slate-50">
+            <div class="sm:col-span-3 p-2 flex flex-col justify-center items-center text-center bg-slate-50">
               <span class="text-[10px] font-bold uppercase">Ordem de Serviço</span>
               <span id="os-view-numero" class="text-base font-extrabold tracking-wide mt-0.5">020944</span>
             </div>
           </div>
 
-          <div class="grid grid-cols-12 border-x border-b border-slate-700 text-[11px]">
-            <div class="col-span-6 p-1.5 border-r border-b border-slate-700">
+          <div class="grid grid-cols-1 sm:grid-cols-12 border-x border-b border-slate-700 text-[11px]">
+            <div class="sm:col-span-6 p-1.5 border-b sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Nome / Razão Social</span>
               <span id="os-view-cliente-nome" class="font-semibold">—</span>
             </div>
-            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">E-mail</span>
               <span id="os-view-cliente-email" class="font-medium">—</span>
             </div>
-            <div class="col-span-3 p-1.5 border-b border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Data do Chamado</span>
               <span id="os-view-data-chamado" class="font-semibold">—</span>
             </div>
 
-            <div class="col-span-6 p-1.5 border-r border-b border-slate-700">
+            <div class="sm:col-span-6 p-1.5 border-b sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Endereço Completo</span>
               <span id="os-view-cliente-endereco" class="font-medium">—</span>
             </div>
-            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Telefone / Celular / Contato</span>
               <span id="os-view-cliente-fone" class="font-semibold">—</span>
             </div>
-            <div class="col-span-3 p-1.5 border-b border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">CNPJ / CPF / IE</span>
               <span id="os-view-cliente-doc" class="font-medium">—</span>
             </div>
 
-            <div class="col-span-3 p-1.5 border-r border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b sm:border-b-0 sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Tipo de Atendimento</span>
               <span id="os-view-tipo-atendimento" class="font-semibold">BANCADA</span>
             </div>
-            <div class="col-span-3 p-1.5 border-r border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b sm:border-b-0 sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Atendente</span>
               <span id="os-view-atendente" class="font-medium">—</span>
             </div>
-            <div class="col-span-3 p-1.5 border-r border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b sm:border-b-0 sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Tempo / Hora Chamado</span>
               <span id="os-view-tempo-hora" class="font-medium">—</span>
             </div>
-            <div class="col-span-3 p-1.5">
+            <div class="sm:col-span-3 p-1.5 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Data Execução / Entrega</span>
               <span id="os-view-datas-exec-entrega" class="font-medium">—</span>
             </div>
@@ -587,58 +589,58 @@
             OBJETOS
           </div>
 
-          <div class="grid grid-cols-12 border-x border-b border-slate-700 text-[11px]">
-            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+          <div class="grid grid-cols-1 sm:grid-cols-12 border-x border-b border-slate-700 text-[11px]">
+            <div class="sm:col-span-3 p-1.5 border-b sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Descrição</span>
               <span id="os-view-obj-descricao" class="font-semibold">COMPRESSOR DE AR</span>
             </div>
-            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Marca</span>
               <span id="os-view-obj-marca" class="font-semibold">—</span>
             </div>
-            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Modelo / Voltagem</span>
               <span id="os-view-obj-modelo" class="font-semibold">—</span>
             </div>
-            <div class="col-span-3 p-1.5 border-b border-slate-700">
+            <div class="sm:col-span-3 p-1.5 border-b border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Acessórios</span>
               <span id="os-view-obj-acessorios" class="font-medium">—</span>
             </div>
 
-            <div class="col-span-4 p-1.5 border-r border-slate-700">
+            <div class="sm:col-span-4 p-1.5 border-b sm:border-b-0 sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Nº de Série</span>
               <span id="os-view-obj-serie" class="font-mono font-semibold">—</span>
             </div>
-            <div class="col-span-4 p-1.5 border-r border-slate-700">
+            <div class="sm:col-span-4 p-1.5 border-b sm:border-b-0 sm:border-r border-slate-700 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Problema</span>
               <span id="os-view-obj-problema" class="font-semibold">—</span>
             </div>
-            <div class="col-span-4 p-1.5">
+            <div class="sm:col-span-4 p-1.5 break-words">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Garantia / Pós Revisão / Controle</span>
               <span id="os-view-obj-garantia-controle" class="font-semibold">—</span>
             </div>
           </div>
 
-          <div class="grid grid-cols-12 border-x border-b border-slate-700 text-[11px]">
-            <div class="col-span-6 p-2 border-r border-slate-700 flex flex-col justify-between">
+          <div class="grid grid-cols-1 sm:grid-cols-12 border-x border-b border-slate-700 text-[11px]">
+            <div class="sm:col-span-6 p-2 border-b sm:border-b-0 sm:border-r border-slate-700 flex flex-col justify-between">
               <div>
                 <span class="block text-[9px] font-bold uppercase text-slate-500 mb-1">Observações / Condições</span>
                 <p class="text-[10px] text-slate-700 leading-snug">
                   DECLARO ESTAR CIENTE DE QUE APÓS O ENVIO DO ORÇAMENTO, TENHO 90 DIAS PARA A RETIRADA DA MÁQUINA. CASO CONTRÁRIO A MESMA SEGUIRÁ PARA O DESCARTE.
                 </p>
               </div>
-              <div class="mt-2 pt-1.5 border-t border-slate-300 text-[10px]">
+              <div class="mt-2 pt-1.5 border-t border-slate-300 text-[10px] break-words">
                 <strong>Forma de Pagamento:</strong> <span id="os-view-pagamento">—</span>
               </div>
             </div>
 
-            <div class="col-span-6 grid grid-cols-3 text-center text-[10px]">
+            <div class="sm:col-span-6 grid grid-cols-3 text-center text-[10px]">
               <div class="p-1.5 border-r border-b border-slate-700">
-                <span class="block text-[9px] font-bold uppercase text-slate-500">Desconto Peças</span>
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Desc. Peças</span>
                 <span class="font-semibold">R$ 0,00</span>
               </div>
               <div class="p-1.5 border-r border-b border-slate-700">
-                <span class="block text-[9px] font-bold uppercase text-slate-500">Desconto Serviços</span>
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Desc. Serviços</span>
                 <span class="font-semibold">R$ 0,00</span>
               </div>
               <div class="p-1.5 border-b border-slate-700">
@@ -647,26 +649,26 @@
               </div>
 
               <div class="p-1.5 border-r border-slate-700">
-                <span class="block text-[9px] font-bold uppercase text-slate-500">Total das Peças</span>
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Total Peças</span>
                 <span id="os-view-total-pecas" class="font-bold">R$ 0,00</span>
               </div>
               <div class="p-1.5 border-r border-slate-700">
-                <span class="block text-[9px] font-bold uppercase text-slate-500">Total dos Serviços</span>
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Total Serviços</span>
                 <span id="os-view-total-servicos" class="font-bold">R$ 0,00</span>
               </div>
               <div class="p-1.5">
-                <span class="block text-[9px] font-bold uppercase text-slate-500">Total da Ordem</span>
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Total Ordem</span>
                 <span id="os-view-total-ordem" class="font-extrabold">R$ 0,00</span>
               </div>
             </div>
           </div>
 
-          <div class="border-x border-b border-slate-700 p-3 min-h-[210px]">
-            <div class="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
+          <div class="border-x border-b border-slate-700 p-3 min-h-[180px] sm:min-h-[210px]">
+            <div class="flex items-center justify-between border-b border-slate-300 pb-1 mb-2 gap-2">
               <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800">
                 Peças / Kits Selecionados no Checklist
               </span>
-              <span id="os-view-qtd-itens" class="text-[10px] font-bold text-slate-600">0 item(ns)</span>
+              <span id="os-view-qtd-itens" class="text-[10px] font-bold text-slate-600 shrink-0">0 item(ns)</span>
             </div>
 
             <div id="os-view-lista-itens" class="space-y-1.5 font-mono text-xs text-slate-900">
@@ -674,7 +676,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-8 mt-10 pt-2 text-center text-[11px] font-semibold">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 mt-8 sm:mt-10 pt-2 text-center text-[11px] font-semibold">
             <div class="border-t border-slate-800 pt-1">Ass. Cliente</div>
             <div class="border-t border-slate-800 pt-1">Ass. Técnico</div>
           </div>
@@ -684,11 +686,11 @@
       <!-- =====================================================
            ABA 3: CADASTRO DE COMPRESSORES + VÍNCULO DE PEÇAS
       ====================================================== -->
-      <section id="view-compressores" class="tab-view hidden space-y-6 no-print">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+      <section id="view-compressores" class="tab-view hidden space-y-5 sm:space-y-6 no-print">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+          <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 id="form-compressor-titulo" class="text-lg font-bold text-slate-900">Cadastrar Novo Compressor</h2>
+              <h2 id="form-compressor-titulo" class="text-base sm:text-lg font-bold text-slate-900">Cadastrar Novo Compressor</h2>
               <button type="button" onclick="limparFormCompressor()" class="text-xs text-blue-600 hover:underline font-semibold">
                 + Novo Modelo
               </button>
@@ -718,11 +720,11 @@
               <div class="space-y-2">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <label class="text-xs font-bold uppercase text-slate-700">
-                    Selecione os Itens Utilizados Neste Compressor (<span id="comp-itens-vinculados-count">0</span>)
+                    Itens do Compressor (<span id="comp-itens-vinculados-count">0</span>)
                   </label>
                   <input type="text" id="comp-filtro-itens" oninput="renderizarSeletorItensCompressor()"
                     placeholder="Buscar peça para vincular..."
-                    class="px-2.5 py-1 text-xs rounded border border-slate-300 outline-none focus:ring-2 focus:ring-blue-600" />
+                    class="w-full sm:w-56 px-2.5 py-1.5 sm:py-1 text-xs rounded border border-slate-300 outline-none focus:ring-2 focus:ring-blue-600" />
                 </div>
 
                 <div class="border border-slate-200 rounded-lg max-h-72 overflow-y-auto divide-y divide-slate-100" id="comp-lista-selecao-itens">
@@ -743,8 +745,8 @@
             </form>
           </div>
 
-          <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
-            <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Compressores Cadastrados</h2>
+          <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Compressores Cadastrados</h2>
             <div id="lista-compressores-cards" class="space-y-3"></div>
           </div>
         </div>
@@ -753,9 +755,9 @@
       <!-- =====================================================
            ABA 4: CADASTRO GERAL DE ITENS / PEÇAS (COM VALOR)
       ====================================================== -->
-      <section id="view-itens" class="tab-view hidden space-y-6 no-print">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
-          <h2 id="form-item-titulo" class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Cadastrar Novo Item / Peça</h2>
+      <section id="view-itens" class="tab-view hidden space-y-5 sm:space-y-6 no-print">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+          <h2 id="form-item-titulo" class="text-base sm:text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Cadastrar Novo Item / Peça</h2>
 
           <form id="form-item" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <input type="hidden" id="item-id" />
@@ -804,24 +806,24 @@
           </form>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h3 class="text-base font-bold text-slate-900">Catálogo de Peças (<span id="total-itens-catalogo">0</span>)</h3>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Catálogo de Peças (<span id="total-itens-catalogo">0</span>)</h3>
             <input type="text" id="busca-catalogo-itens" oninput="renderizarTabelaItens()"
               placeholder="Pesquisar por nº item, código ou denominação..."
               class="w-full sm:w-80 px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600" />
           </div>
 
           <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-[460px]">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead class="bg-slate-100 text-slate-700 text-xs uppercase sticky top-0">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[540px]">
+              <thead class="bg-slate-100 text-slate-700 text-[11px] sm:text-xs uppercase sticky top-0">
                 <tr>
-                  <th class="p-3 w-20">Item</th>
-                  <th class="p-3 w-36">Código</th>
-                  <th class="p-3">Denominação</th>
-                  <th class="p-3 w-32 text-right">Valor Unit.</th>
-                  <th class="p-3 w-24 text-center">Qtd. Padrão</th>
-                  <th class="p-3 w-28 text-right">Ações</th>
+                  <th class="p-2.5 sm:p-3 w-16 sm:w-20">Item</th>
+                  <th class="p-2.5 sm:p-3 w-28 sm:w-36">Código</th>
+                  <th class="p-2.5 sm:p-3">Denominação</th>
+                  <th class="p-2.5 sm:p-3 w-28 sm:w-32 text-right">Valor Unit.</th>
+                  <th class="p-2.5 sm:p-3 w-20 sm:w-24 text-center">Qtd. Padrão</th>
+                  <th class="p-2.5 sm:p-3 w-24 sm:w-28 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody id="tabela-catalogo-tbody" class="divide-y divide-slate-200"></tbody>
@@ -834,10 +836,10 @@
            ABA 5: HISTÓRICO DE CHECKLISTS GERADOS
       ====================================================== -->
       <section id="view-historico" class="tab-view hidden space-y-4 no-print">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Histórico de Checklists Salvos</h2>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Histórico de Checklists Salvos</h2>
               <p class="text-xs text-slate-500">Reabra qualquer checklist anterior para imprimir ou enviar para a Ordem de Serviço.</p>
             </div>
           </div>
@@ -861,7 +863,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 no-print"></div>
 
   <!-- Scripts da Aplicação -->
-  <script src="js/db-seed.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/db-seed.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>
