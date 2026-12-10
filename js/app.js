@@ -365,16 +365,16 @@ function renderizarSeletorItensCompressor() {
   container.innerHTML = filtrados.map(item => {
     const marcado = itensSelecionadosNoFormCompressor.has(item.id);
     return `
-      <label class="flex items-center justify-between p-2.5 hover:bg-slate-50 cursor-pointer text-xs">
-        <div class="flex items-center gap-2.5">
+      <label class="flex items-center justify-between gap-2 p-2.5 hover:bg-slate-50 cursor-pointer text-xs">
+        <div class="flex items-center gap-2 min-w-0">
           <input type="checkbox" ${marcado ? 'checked' : ''}
             onchange="alternarVinculoItemCompressor('${escaparHTML(item.id)}', this.checked)"
-            class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
-          <span class="font-mono font-bold text-slate-500 w-7">#${escaparHTML(item.numero)}</span>
-          <span class="font-mono text-blue-700 font-semibold">${escaparHTML(item.codigo)}</span>
-          <span class="text-slate-800 font-medium">${escaparHTML(item.nome)}</span>
+            class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 shrink-0" />
+          <span class="font-mono font-bold text-slate-500 shrink-0">#${escaparHTML(item.numero)}</span>
+          <span class="font-mono text-blue-700 font-semibold shrink-0">${escaparHTML(item.codigo)}</span>
+          <span class="text-slate-800 font-medium truncate">${escaparHTML(item.nome)}</span>
         </div>
-        <span class="text-slate-500 font-semibold">${formatarMoeda(item.valor)} • Qtd: ${item.qtdPadrao}</span>
+        <span class="text-slate-500 font-semibold shrink-0">${formatarMoeda(item.valor)} • Qtd: ${item.qtdPadrao}</span>
       </label>
     `;
   }).join('');
@@ -478,15 +478,15 @@ function renderizarListaCompressores() {
 
   container.innerHTML = compressores.map(c => `
     <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-      <div>
+      <div class="min-w-0">
         <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">${escaparHTML(c.marca)}</span>
-        <h3 class="font-bold text-slate-900 text-sm">${escaparHTML(c.modelo)}</h3>
-        <p class="text-xs text-slate-500">${escaparHTML(c.descricao || 'Sem descrição adicional')}</p>
+        <h3 class="font-bold text-slate-900 text-sm truncate">${escaparHTML(c.modelo)}</h3>
+        <p class="text-xs text-slate-500 truncate">${escaparHTML(c.descricao || 'Sem descrição adicional')}</p>
         <span class="inline-block mt-1.5 text-[11px] font-semibold bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-700">
           ${(c.itensVinculados || []).length} peças vinculadas
         </span>
       </div>
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-1.5 shrink-0">
         <button type="button" onclick="editarCompressor('${escaparHTML(c.id)}')"
           class="px-3 py-1.5 bg-white hover:bg-blue-50 text-blue-700 border border-slate-200 rounded text-xs font-semibold">
           Editar
@@ -908,8 +908,8 @@ function renderizarFolhaOS() {
     const valUnit = Number(item.valor) || 0;
     const sub = valUnit * item.qtd;
     return `
-      <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-slate-300 pb-1">
-        <span>
+      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-dotted border-slate-300 pb-1">
+        <span class="min-w-0 break-words">
           <strong>${String(item.qtd).padStart(2, '0')}</strong> - ${escaparHTML(item.nome)}
           <span class="text-slate-500 text-[11px]">(${escaparHTML(item.codigo)})</span>
         </span>
@@ -945,26 +945,26 @@ function renderizarHistorico() {
     const total = reg.valorTotal ?? (reg.itens || []).reduce((acc, i) => acc + (Number(i.valor) || 0) * i.qtd, 0);
     return `
       <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2 text-xs text-slate-500">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span>${escaparHTML(reg.data)}</span>
             <span>•</span>
             <span class="font-bold text-slate-700">O.S.: ${escaparHTML(reg.os)}</span>
           </div>
-          <h3 class="font-bold text-slate-900 text-sm mt-0.5">${escaparHTML(reg.compressorTitulo)}</h3>
+          <h3 class="font-bold text-slate-900 text-sm mt-0.5 truncate">${escaparHTML(reg.compressorTitulo)}</h3>
           <p class="text-xs text-slate-600">
             Cliente: ${escaparHTML(reg.cliente)} |
             <strong>${reg.itens.length} peças</strong> |
             <strong class="text-emerald-700">${formatarMoeda(total)}</strong>
           </p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 shrink-0">
           <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', false)"
-            class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">
+            class="px-3 py-2 sm:py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg text-center">
             Carregar Checklist
           </button>
           <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', true)"
-            class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-lg">
+            class="px-3 py-2 sm:py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-lg text-center">
             Enviar para O.S.
           </button>
         </div>
