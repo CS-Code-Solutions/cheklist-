@@ -16,7 +16,7 @@ let itensSelecionadosNoFormCompressor = new Set();
 let itensNaOS = [];
 
 // =========================================================
-// 1. UTILITÁRIOS DE SEGURANÇA E PERSISTÊNCIA LOCAL
+// 1. UTILITÁRIOS DE SEGURANÇA, MOEDA E PERSISTÊNCIA LOCAL
 // =========================================================
 function escaparHTML(str) {
   if (str === null || str === undefined) return '';
@@ -26,6 +26,11 @@ function escaparHTML(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function formatarMoeda(valor) {
+  const num = Number(valor) || 0;
+  return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 function mostrarToast(mensagem, tipo = 'sucesso') {
@@ -209,7 +214,7 @@ function navegarAba(aba) {
 }
 
 // =========================================================
-// 4. ABA: CADASTRO GERAL DE ITENS
+// 4. ABA: CADASTRO GERAL DE ITENS (COM VALOR UNITÁRIO)
 // =========================================================
 function configurarFormularioItem() {
   const form = document.getElementById('form-item');
@@ -222,6 +227,7 @@ function configurarFormularioItem() {
     const numero = document.getElementById('item-numero').value.trim() || '-';
     const codigo = document.getElementById('item-codigo').value.trim();
     const nome = document.getElementById('item-nome').value.trim();
+    const valor = Math.max(0, parseFloat(document.getElementById('item-valor').value) || 0);
     const qtdPadrao = Math.max(1, parseInt(document.getElementById('item-qtd').value, 10) || 1);
 
     const itens = lerStorage(STORAGE_KEYS.ITENS, []);
@@ -229,7 +235,7 @@ function configurarFormularioItem() {
     if (id) {
       const idx = itens.findIndex(i => i.id === id);
       if (idx !== -1) {
-        itens[idx] = { ...itens[idx], numero, codigo, nome, qtdPadrao };
+        itens[idx] = { ...itens[idx], numero, codigo, nome, valor, qtdPadrao };
       }
       mostrarToast('Item atualizado!');
     } else {
@@ -238,6 +244,7 @@ function configurarFormularioItem() {
         numero,
         codigo,
         nome,
+        valor,
         qtdPadrao
       });
       mostrarToast('Novo item cadastrado!');
@@ -247,6 +254,8 @@ function configurarFormularioItem() {
     limparFormItem();
     renderizarTabelaItens();
     renderizarSeletorItensCompressor();
+    renderizarTabelaSelecaoChecklist();
+    renderizarFolhaImpressao();
   });
 }
 
@@ -259,6 +268,7 @@ function editarItem(id) {
   document.getElementById('item-numero').value = item.numero;
   document.getElementById('item-codigo').value = item.codigo;
   document.getElementById('item-nome').value = item.nome;
+  document.getElementById('item-valor').value = (Number(item.valor) || 0).toFixed(2);
   document.getElementById('item-qtd').value = item.qtdPadrao;
   document.getElementById('form-item-titulo').textContent = 'Editar Item / Peça';
 }
@@ -283,6 +293,7 @@ function excluirItem(id) {
 function limparFormItem() {
   document.getElementById('form-item').reset();
   document.getElementById('item-id').value = '';
+  document.getElementById('item-valor').value = '0.00';
   document.getElementById('item-qtd').value = 1;
   document.getElementById('form-item-titulo').textContent = 'Cadastrar Novo Item / Peça';
 }
@@ -303,7 +314,7 @@ function renderizarTabelaItens() {
   );
 
   if (filtrados.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Nenhum item encontrado.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Nenhum item encontrado.</td></tr>`;
     return;
   }
 
@@ -312,6 +323,7 @@ function renderizarTabelaItens() {
       <td class="p-3 font-mono text-xs font-bold text-slate-600">${escaparHTML(item.numero)}</td>
       <td class="p-3 font-mono text-xs text-blue-700 font-semibold">${escaparHTML(item.codigo)}</td>
       <td class="p-3 font-medium text-slate-800">${escaparHTML(item.nome)}</td>
+      <td class="p-3 text-right font-semibold text-emerald-700">${formatarMoeda(item.valor)}</td>
       <td class="p-3 text-center font-semibold">${item.qtdPadrao}</td>
       <td class="p-3 text-right space-x-1">
         <button type="button" onclick="editarItem('${escaparHTML(item.id)}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="Editar">
@@ -362,7 +374,7 @@ function renderizarSeletorItensCompressor() {
           <span class="font-mono text-blue-700 font-semibold">${escaparHTML(item.codigo)}</span>
           <span class="text-slate-800 font-medium">${escaparHTML(item.nome)}</span>
         </div>
-        <span class="text-slate-400">Qtd: ${item.qtdPadrao}</span>
+        <span class="text-slate-500 font-semibold">${formatarMoeda(item.valor)} • Qtd: ${item.qtdPadrao}</span>
       </label>
     `;
   }).join('');
@@ -568,12 +580,14 @@ function renderizarTabelaSelecaoChecklist() {
     );
 
   if (itensDoCompressor.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Nenhuma peça vinculada encontrada para este filtro.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Nenhuma peça vinculada encontrada para este filtro.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = itensDoCompressor.map(item => {
     const st = estadoChecklist[item.id] || { marcado: false, qtd: item.qtdPadrao || 1 };
+    const valorUnit = Number(item.valor) || 0;
+    const subtotal = valorUnit * st.qtd;
     return `
       <tr class="${st.marcado ? 'bg-blue-50/70' : 'hover:bg-slate-50'}">
         <td class="p-2.5 text-center">
@@ -584,11 +598,13 @@ function renderizarTabelaSelecaoChecklist() {
         <td class="p-2.5 font-mono text-xs font-bold text-slate-600">${escaparHTML(item.numero)}</td>
         <td class="p-2.5 font-mono text-xs text-blue-700 font-semibold">${escaparHTML(item.codigo)}</td>
         <td class="p-2.5 font-medium text-slate-800">${escaparHTML(item.nome)}</td>
+        <td class="p-2.5 text-right font-mono text-xs text-slate-600">${formatarMoeda(valorUnit)}</td>
         <td class="p-2.5 text-center">
           <input type="number" min="1" value="${st.qtd}"
             onchange="alterarQtdChecklist('${escaparHTML(item.id)}', this.value)"
             class="w-16 px-2 py-1 text-center border border-slate-300 rounded text-xs font-semibold" />
         </td>
+        <td class="p-2.5 text-right font-mono text-xs font-bold text-slate-800">${formatarMoeda(subtotal)}</td>
       </tr>
     `;
   }).join('');
@@ -604,6 +620,7 @@ function alternarItemChecklist(itemId, marcado) {
 function alterarQtdChecklist(itemId, novaQtd) {
   if (!estadoChecklist[itemId]) return;
   estadoChecklist[itemId].qtd = Math.max(1, parseInt(novaQtd, 10) || 1);
+  renderizarTabelaSelecaoChecklist();
   renderizarFolhaImpressao();
 }
 
@@ -621,7 +638,17 @@ function obterItensMarcadosChecklist() {
     .filter(([, st]) => st.marcado)
     .map(([id, st]) => {
       const item = todosItens.find(i => i.id === id);
-      return item ? { id: item.id, numero: item.numero, codigo: item.codigo, nome: item.nome, qtd: st.qtd } : null;
+      if (!item) return null;
+      const valorUnit = Number(item.valor) || 0;
+      return {
+        id: item.id,
+        numero: item.numero,
+        codigo: item.codigo,
+        nome: item.nome,
+        qtd: st.qtd,
+        valor: valorUnit,
+        subtotal: valorUnit * st.qtd
+      };
     })
     .filter(Boolean);
 }
@@ -629,29 +656,44 @@ function obterItensMarcadosChecklist() {
 function renderizarFolhaImpressao() {
   const tbody = document.getElementById('print-checklist-tbody');
   const contadorSelecao = document.getElementById('checklist-contador-selecionados');
+  const valorTotalBadge = document.getElementById('checklist-valor-total-badge');
   const totalImpressao = document.getElementById('print-total-itens');
+  const valorTotalImpressao = document.getElementById('print-valor-total');
   const selecionados = obterItensMarcadosChecklist();
 
+  const somaTotal = selecionados.reduce((acc, item) => acc + item.subtotal, 0);
+
   if (contadorSelecao) contadorSelecao.textContent = selecionados.length;
+  if (valorTotalBadge) valorTotalBadge.textContent = formatarMoeda(somaTotal);
   if (totalImpressao) totalImpressao.textContent = selecionados.length;
+  if (valorTotalImpressao) valorTotalImpressao.textContent = formatarMoeda(somaTotal);
   if (!tbody) return;
 
   if (selecionados.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Nenhum item marcado acima para gerar o checklist.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Nenhum item marcado acima para gerar o checklist.</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = selecionados.map(item => `
-    <tr>
-      <td class="p-2 border-r border-slate-300 text-center">
-        <span class="inline-block w-4 h-4 border border-slate-700 rounded-sm"></span>
-      </td>
-      <td class="p-2 border-r border-slate-300 text-center font-mono font-bold">${escaparHTML(item.numero)}</td>
-      <td class="p-2 border-r border-slate-300 font-mono font-semibold">${escaparHTML(item.codigo)}</td>
-      <td class="p-2 border-r border-slate-300">${escaparHTML(item.nome)}</td>
-      <td class="p-2 text-center font-bold">${String(item.qtd).padStart(2, '0')}</td>
-    </tr>
-  `).join('');
+  tbody.innerHTML =
+    selecionados.map(item => `
+      <tr>
+        <td class="p-2 border-r border-slate-300 text-center">
+          <span class="inline-block w-4 h-4 border border-slate-700 rounded-sm"></span>
+        </td>
+        <td class="p-2 border-r border-slate-300 text-center font-mono font-bold">${escaparHTML(item.numero)}</td>
+        <td class="p-2 border-r border-slate-300 font-mono font-semibold">${escaparHTML(item.codigo)}</td>
+        <td class="p-2 border-r border-slate-300">${escaparHTML(item.nome)}</td>
+        <td class="p-2 border-r border-slate-300 text-center font-bold">${String(item.qtd).padStart(2, '0')}</td>
+        <td class="p-2 border-r border-slate-300 text-right font-mono">${formatarMoeda(item.valor)}</td>
+        <td class="p-2 text-right font-mono font-bold">${formatarMoeda(item.subtotal)}</td>
+      </tr>
+    `).join('') +
+    `
+      <tr class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-500">
+        <td colspan="6" class="p-2 text-right uppercase text-xs border-r border-slate-300">Total Estimado das Peças:</td>
+        <td class="p-2 text-right font-mono">${formatarMoeda(somaTotal)}</td>
+      </tr>
+    `;
 }
 
 function salvarEImprimirChecklist() {
@@ -665,6 +707,8 @@ function salvarEImprimirChecklist() {
     return;
   }
 
+  const valorTotal = selecionados.reduce((acc, i) => acc + i.subtotal, 0);
+
   const historico = lerStorage(STORAGE_KEYS.HISTORICO, []);
   historico.unshift({
     id: 'hist_' + Date.now(),
@@ -675,6 +719,7 @@ function salvarEImprimirChecklist() {
     modelo: comp.modelo,
     cliente: document.getElementById('checklist-cliente')?.value.trim() || 'Não informado',
     os: document.getElementById('checklist-os')?.value.trim() || '—',
+    valorTotal,
     itens: selecionados
   });
   salvarStorage(STORAGE_KEYS.HISTORICO, historico);
@@ -688,7 +733,7 @@ function salvarEImprimirChecklist() {
 }
 
 // =========================================================
-// 7. ABA: GERAR ORDEM DE SERVIÇO (HISTÓRICO + CHECKLIST)
+// 7. ABA: GERAR ORDEM DE SERVIÇO (HISTÓRICO + VALORES)
 // =========================================================
 function popularSelectHistoricoOS() {
   const select = document.getElementById('os-historico-select');
@@ -704,11 +749,14 @@ function popularSelectHistoricoOS() {
 
   select.innerHTML =
     `<option value="">— Selecione um checklist salvo no histórico —</option>` +
-    historico.map(reg => `
-      <option value="${escaparHTML(reg.id)}">
-        ${escaparHTML(reg.compressorTitulo)} | Cliente: ${escaparHTML(reg.cliente)} | O.S.: ${escaparHTML(reg.os)} (${reg.itens.length} itens) - ${escaparHTML(reg.data)}
-      </option>
-    `).join('');
+    historico.map(reg => {
+      const total = reg.valorTotal ?? (reg.itens || []).reduce((acc, i) => acc + (Number(i.valor) || 0) * i.qtd, 0);
+      return `
+        <option value="${escaparHTML(reg.id)}">
+          ${escaparHTML(reg.compressorTitulo)} | Cliente: ${escaparHTML(reg.cliente)} | O.S.: ${escaparHTML(reg.os)} (${reg.itens.length} itens - ${formatarMoeda(total)}) - ${escaparHTML(reg.data)}
+        </option>
+      `;
+    }).join('');
 
   if (valorAnterior && historico.some(h => h.id === valorAnterior)) {
     select.value = valorAnterior;
@@ -740,7 +788,10 @@ function carregarChecklistHistoricoNaOS() {
     document.getElementById('os-numero').value = reg.os;
   }
 
-  itensNaOS = (reg.itens || []).map(i => ({ ...i }));
+  itensNaOS = (reg.itens || []).map(i => {
+    const val = Number(i.valor) || 0;
+    return { ...i, valor: val, subtotal: val * i.qtd };
+  });
   renderizarFolhaOS();
   mostrarToast(`Checklist "${reg.compressorTitulo}" carregado na Ordem de Serviço!`);
 }
@@ -828,9 +879,19 @@ function renderizarFolhaOS() {
   setText('os-view-obj-garantia-controle', resumoGarantiaControle);
 
   setText('os-view-pagamento', document.getElementById('os-pagamento')?.value.trim());
-  setText('os-view-total-pecas', document.getElementById('os-total-pecas')?.value.trim() || 'R$ 0,0000');
-  setText('os-view-total-servicos', document.getElementById('os-total-servicos')?.value.trim() || 'R$ 0,0000');
-  setText('os-view-total-ordem', document.getElementById('os-total-pecas')?.value.trim() || 'R$ 0,0000');
+
+  const totalPecas = itensNaOS.reduce((acc, i) => acc + (Number(i.valor) || 0) * i.qtd, 0);
+  const totalServicos = Math.max(0, parseFloat(document.getElementById('os-total-servicos')?.value) || 0);
+  const descontos = Math.max(0, parseFloat(document.getElementById('os-descontos')?.value) || 0);
+  const totalOrdem = Math.max(0, totalPecas + totalServicos - descontos);
+
+  const inputTotalPecas = document.getElementById('os-total-pecas');
+  if (inputTotalPecas) inputTotalPecas.value = formatarMoeda(totalPecas);
+
+  setText('os-view-descontos', formatarMoeda(descontos));
+  setText('os-view-total-pecas', formatarMoeda(totalPecas));
+  setText('os-view-total-servicos', formatarMoeda(totalServicos));
+  setText('os-view-total-ordem', formatarMoeda(totalOrdem));
 
   const listaContainer = document.getElementById('os-view-lista-itens');
   const qtdBadge = document.getElementById('os-view-qtd-itens');
@@ -843,14 +904,21 @@ function renderizarFolhaOS() {
     return;
   }
 
-  listaContainer.innerHTML = itensNaOS.map(item => `
-    <div class="flex items-baseline justify-between border-b border-dotted border-slate-300 pb-1">
-      <span>
-        <strong>${String(item.qtd).padStart(2, '0')}</strong> - ${escaparHTML(item.nome)}
-      </span>
-      <span class="font-bold text-slate-800">${escaparHTML(item.codigo)}</span>
-    </div>
-  `).join('');
+  listaContainer.innerHTML = itensNaOS.map(item => {
+    const valUnit = Number(item.valor) || 0;
+    const sub = valUnit * item.qtd;
+    return `
+      <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-slate-300 pb-1">
+        <span>
+          <strong>${String(item.qtd).padStart(2, '0')}</strong> - ${escaparHTML(item.nome)}
+          <span class="text-slate-500 text-[11px]">(${escaparHTML(item.codigo)})</span>
+        </span>
+        <span class="font-bold text-slate-800 whitespace-nowrap">
+          ${valUnit > 0 ? `${formatarMoeda(valUnit)} un. = ${formatarMoeda(sub)}` : escaparHTML(item.codigo)}
+        </span>
+      </div>
+    `;
+  }).join('');
 }
 
 function imprimirOrdemServico() {
@@ -873,29 +941,36 @@ function renderizarHistorico() {
     return;
   }
 
-  container.innerHTML = historico.map(reg => `
-    <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2 text-xs text-slate-500">
-          <span>${escaparHTML(reg.data)}</span>
-          <span>•</span>
-          <span class="font-bold text-slate-700">O.S.: ${escaparHTML(reg.os)}</span>
+  container.innerHTML = historico.map(reg => {
+    const total = reg.valorTotal ?? (reg.itens || []).reduce((acc, i) => acc + (Number(i.valor) || 0) * i.qtd, 0);
+    return `
+      <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span>${escaparHTML(reg.data)}</span>
+            <span>•</span>
+            <span class="font-bold text-slate-700">O.S.: ${escaparHTML(reg.os)}</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm mt-0.5">${escaparHTML(reg.compressorTitulo)}</h3>
+          <p class="text-xs text-slate-600">
+            Cliente: ${escaparHTML(reg.cliente)} |
+            <strong>${reg.itens.length} peças</strong> |
+            <strong class="text-emerald-700">${formatarMoeda(total)}</strong>
+          </p>
         </div>
-        <h3 class="font-bold text-slate-900 text-sm mt-0.5">${escaparHTML(reg.compressorTitulo)}</h3>
-        <p class="text-xs text-slate-600">Cliente: ${escaparHTML(reg.cliente)} | <strong>${reg.itens.length} peças selecionadas</strong></p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', false)"
+            class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">
+            Carregar Checklist
+          </button>
+          <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', true)"
+            class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-lg">
+            Enviar para O.S.
+          </button>
+        </div>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', false)"
-          class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">
-          Carregar Checklist
-        </button>
-        <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', true)"
-          class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-lg">
-          Enviar para O.S.
-        </button>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function reabrirChecklistHistorico(histId, mandarParaOS = false) {
