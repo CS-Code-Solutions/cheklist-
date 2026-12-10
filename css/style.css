@@ -1,0 +1,86 @@
+/* =========================================================
+   COMPRESSORTECH - ESTILOS GLOBAIS & IMPRESSÃO A4
+========================================================= */
+
+:root {
+  --cor-primaria: #0f172a;
+  --cor-destaque: #f59e0b;
+  --cor-acao: #2563eb;
+}
+
+/* Scrollbar discreta e limpa */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Proteção básica contra arraste acidental de ícones */
+img, svg {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* =========================================================
+   REGRAS DE IMPRESSÃO A4 LIMPA (@media print)
+========================================================= */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt !important;
+  }
+
+  .no-print,
+  header,
+  nav,
+  footer,
+  #auth-screen,
+  #toast-container {
+    display: none !important;
+  }
+
+  #app-shell,
+  main,
+  #view-checklist {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  #print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+}
