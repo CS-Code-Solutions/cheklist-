@@ -5,15 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CompressorTech | Gestão de Peças, Checklist & Ordem de Serviço</title>
 
+  <!-- Ícone da Página (Favicon & Apple Touch Icon) -->
+  <link rel="icon" type="image/png" href="kico.png?v=7" />
+  <link rel="apple-touch-icon" href="kico.png?v=7" />
+
   <!-- 1. Anti-FOUC obrigatório antes de qualquer CSS ou renderização -->
-  <script src="js/anti-flicker.js?v=6"></script>
+  <script src="js/anti-flicker.js?v=7"></script>
 
   <!-- 2. Tailwind CSS & Ícones Lucide -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- 3. Estilos Globais e Regras de Impressão A4 -->
-  <link rel="stylesheet" href="css/style.css?v=6" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -354,7 +358,7 @@
               </label>
               <select id="os-historico-select"
                 class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 truncate">
-                <option value="">— Nenhum checklist salvo no histórico ainda —</option>
+                <option value="">Nenhum checklist salvo no histórico ainda</option>
               </select>
             </div>
             <div class="md:col-span-4">
@@ -417,7 +421,7 @@
               </div>
               <div>
                 <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Telefone / Celular / Contato</label>
-                <input type="text" id="os-cliente-fone" oninput="renderizarFolhaOS()" placeholder="(51) 99999-9999 - Responsável"
+                <input type="text" id="os-cliente-fone" oninput="renderizarFolhaOS()" placeholder="(51) 99999-9999 / Responsável"
                   class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
               </div>
               <div>
@@ -863,7 +867,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 no-print"></div>
 
   <!-- Scripts da Aplicação -->
-  <script src="js/db-seed.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/db-seed.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>
