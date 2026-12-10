@@ -57,7 +57,7 @@ function mostrarToast(mensagem, tipo = 'sucesso') {
 
 function lerStorage(chave, fallback) {
   try {
-    const raw = localStorage.getItem(chave);
+    const raw = window.localStorage ? window.localStorage.getItem(chave) : null;
     return raw ? JSON.parse(raw) : fallback;
   } catch (e) {
     return fallback;
@@ -65,18 +65,25 @@ function lerStorage(chave, fallback) {
 }
 
 function salvarStorage(chave, dados) {
-  localStorage.setItem(chave, JSON.stringify(dados));
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem(chave, JSON.stringify(dados));
+    }
+  } catch (e) {
+    console.warn('Falha ao gravar no localStorage:', e);
+  }
 }
 
 function inicializarBancoDemoSeVazio() {
+  const seed = window.COMPRESSOR_TECH_SEED || { itens: [], compressores: [] };
   const itensAtuais = lerStorage(STORAGE_KEYS.ITENS, null);
   const compAtuais = lerStorage(STORAGE_KEYS.COMPRESSORES, null);
 
   if (!itensAtuais || !Array.isArray(itensAtuais) || itensAtuais.length === 0) {
-    salvarStorage(STORAGE_KEYS.ITENS, window.COMPRESSOR_TECH_SEED.itens);
+    salvarStorage(STORAGE_KEYS.ITENS, seed.itens);
   }
   if (!compAtuais || !Array.isArray(compAtuais) || compAtuais.length === 0) {
-    salvarStorage(STORAGE_KEYS.COMPRESSORES, window.COMPRESSOR_TECH_SEED.compressores);
+    salvarStorage(STORAGE_KEYS.COMPRESSORES, seed.compressores);
   }
   if (!lerStorage(STORAGE_KEYS.HISTORICO, null)) {
     salvarStorage(STORAGE_KEYS.HISTORICO, []);
@@ -84,9 +91,10 @@ function inicializarBancoDemoSeVazio() {
 }
 
 function resetarBaseDemo() {
-  if (!confirm('Deseja restaurar os 35 itens e o compressor Schulz CSL 20 BR originais da demonstração?')) return;
-  salvarStorage(STORAGE_KEYS.ITENS, window.COMPRESSOR_TECH_SEED.itens);
-  salvarStorage(STORAGE_KEYS.COMPRESSORES, window.COMPRESSOR_TECH_SEED.compressores);
+  if (!confirm('Deseja restaurar os itens e compressores originais da demonstração?')) return;
+  const seed = window.COMPRESSOR_TECH_SEED || { itens: [], compressores: [] };
+  salvarStorage(STORAGE_KEYS.ITENS, seed.itens);
+  salvarStorage(STORAGE_KEYS.COMPRESSORES, seed.compressores);
   salvarStorage(STORAGE_KEYS.HISTORICO, []);
   itensNaOS = [];
   fecharFormCompressor();
@@ -116,7 +124,9 @@ function alternarModoAuth(modo) {
     campoNome.classList.add('hidden');
     btnSubmit.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i><span>Acessar Sistema</span>';
   }
-  lucide.createIcons();
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
 }
 
 function entrarModoDemo() {
@@ -125,15 +135,61 @@ function entrarModoDemo() {
     nome: 'Técnico Demonstração',
     ehAdmin: true
   };
+
   salvarStorage(STORAGE_KEYS.SESSION, sessaoDemo);
-  window.AntiFlicker?.setLoggedIn(sessaoDemo);
-  carregarTudoNaInterface();
+
+  if (window.AntiFlicker && typeof window.AntiFlicker.setLoggedIn === 'function') {
+    window.AntiFlicker.setLoggedIn(sessaoDemo);
+  } else {
+    const authScreen = document.getElementById('auth-screen');
+    const appShell = document.getElementById('app-shell');
+    const userDisplay = document.getElementById('user-email-display');
+    if (authScreen) {
+      authScreen.classList.add('hidden');
+      authScreen.style.display = 'none';
+    }
+    if (appShell) {
+      appShell.classList.remove('hidden');
+      appShell.style.display = 'flex';
+    }
+    if (userDisplay) {
+      userDisplay.textContent = sessaoDemo.nome;
+    }
+  }
+
+  try {
+    carregarTudoNaInterface();
+  } catch (e) {
+    console.error('Erro ao carregar interface no modo demo:', e);
+  }
+
   mostrarToast('Bem-vindo ao modo demonstração!');
 }
 
 function realizarLogout() {
-  localStorage.removeItem(STORAGE_KEYS.SESSION);
-  window.AntiFlicker?.setLoggedOut();
+  try {
+    if (window.localStorage) {
+      window.localStorage.removeItem(STORAGE_KEYS.SESSION);
+    }
+  } catch (e) {
+    console.warn('Falha ao limpar sessão:', e);
+  }
+
+  if (window.AntiFlicker && typeof window.AntiFlicker.setLoggedOut === 'function') {
+    window.AntiFlicker.setLoggedOut();
+  } else {
+    const authScreen = document.getElementById('auth-screen');
+    const appShell = document.getElementById('app-shell');
+    if (authScreen) {
+      authScreen.classList.remove('hidden');
+      authScreen.style.display = 'flex';
+    }
+    if (appShell) {
+      appShell.classList.add('hidden');
+      appShell.style.display = 'none';
+    }
+  }
+
   mostrarToast('Sessão encerrada.', 'aviso');
 }
 
@@ -234,7 +290,9 @@ function abrirFormItem(modoEdicao = false) {
     painel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   document.getElementById('item-numero')?.focus();
-  lucide.createIcons();
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
 }
 
 function fecharFormItem() {
@@ -331,7 +389,6 @@ function configurarFormularioItem() {
 
     salvarStorage(STORAGE_KEYS.ITENS, itens);
 
-    // Atualiza o vínculo deste item nos compressores marcados/desmarcados
     const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []).map(comp => {
       const atuais = new Set(comp.itensVinculados || []);
       if (compressoresSelecionadosNoFormItem.has(comp.id)) {
@@ -367,7 +424,6 @@ function editarItem(id) {
   document.getElementById('item-qtd').value = item.qtdPadrao;
   document.getElementById('form-item-titulo').textContent = 'Editar Item / Peça';
 
-  // Carrega todos os compressores que atualmente possuem este item vinculado
   const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
   compressoresSelecionadosNoFormItem = new Set(
     compressores
@@ -465,7 +521,9 @@ function renderizarTabelaItens() {
     `;
   }).join('');
 
-  lucide.createIcons();
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
 }
 
 // =========================================================
@@ -481,7 +539,9 @@ function abrirFormCompressor(modoEdicao = false) {
     painel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   document.getElementById('comp-marca')?.focus();
-  lucide.createIcons();
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
 }
 
 function fecharFormCompressor() {
@@ -715,13 +775,17 @@ function atualizarCabecalhoImpressao() {
   const cliente = document.getElementById('checklist-cliente')?.value.trim() || 'Não informado';
   const os = document.getElementById('checklist-os')?.value.trim() || '—';
 
-  document.getElementById('print-compressor-titulo').textContent = comp
-    ? `${comp.marca} ${comp.modelo}`
-    : 'Nenhum compressor selecionado';
-  document.getElementById('print-compressor-subtitulo').textContent = comp?.descricao || '';
-  document.getElementById('print-cliente-nome').textContent = cliente;
-  document.getElementById('print-os-badge').textContent = `O.S.: ${os}`;
-  document.getElementById('print-data-atual').textContent = new Date().toLocaleDateString('pt-BR');
+  const tituloEl = document.getElementById('print-compressor-titulo');
+  const subtituloEl = document.getElementById('print-compressor-subtitulo');
+  const clienteEl = document.getElementById('print-cliente-nome');
+  const osEl = document.getElementById('print-os-badge');
+  const dataEl = document.getElementById('print-data-atual');
+
+  if (tituloEl) tituloEl.textContent = comp ? `${comp.marca} ${comp.modelo}` : 'Nenhum compressor selecionado';
+  if (subtituloEl) subtituloEl.textContent = comp?.descricao || '';
+  if (clienteEl) clienteEl.textContent = cliente;
+  if (osEl) osEl.textContent = `O.S.: ${os}`;
+  if (dataEl) dataEl.textContent = new Date().toLocaleDateString('pt-BR');
 }
 
 function renderizarTabelaSelecaoChecklist() {
@@ -1184,7 +1248,9 @@ function carregarTudoNaInterface() {
   popularSelectHistoricoOS();
   renderizarFolhaOS();
   renderizarHistorico();
-  lucide.createIcons();
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
