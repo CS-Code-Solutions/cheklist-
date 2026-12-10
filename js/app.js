@@ -88,6 +88,8 @@ function resetarBaseDemo() {
   salvarStorage(STORAGE_KEYS.COMPRESSORES, window.COMPRESSOR_TECH_SEED.compressores);
   salvarStorage(STORAGE_KEYS.HISTORICO, []);
   itensNaOS = [];
+  fecharFormCompressor();
+  fecharFormItem();
   carregarTudoNaInterface();
   mostrarToast('Base de demonstração restaurada com sucesso!');
 }
@@ -103,13 +105,13 @@ function alternarModoAuth(modo) {
   const btnSubmit = document.getElementById('auth-submit-btn');
 
   if (modo === 'register') {
-    tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-slate-900 shadow-sm transition';
-    tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+    tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-emerald-800 shadow-sm transition';
+    tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-emerald-800 transition';
     campoNome.classList.remove('hidden');
     btnSubmit.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i><span>Cadastrar e Entrar</span>';
   } else {
-    tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-slate-900 shadow-sm transition';
-    tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+    tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-white text-emerald-800 shadow-sm transition';
+    tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-600 hover:text-emerald-800 transition';
     campoNome.classList.add('hidden');
     btnSubmit.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i><span>Acessar Sistema</span>';
   }
@@ -194,8 +196,8 @@ function navegarAba(aba) {
   document.querySelectorAll('.nav-tab').forEach(btn => {
     const ativo = btn.dataset.tab === aba;
     btn.classList.toggle('active', ativo);
-    btn.classList.toggle('border-amber-400', ativo);
-    btn.classList.toggle('text-amber-400', ativo);
+    btn.classList.toggle('border-emerald-400', ativo);
+    btn.classList.toggle('text-emerald-400', ativo);
     btn.classList.toggle('border-transparent', !ativo);
     btn.classList.toggle('text-slate-300', !ativo);
   });
@@ -206,16 +208,41 @@ function navegarAba(aba) {
     renderizarFolhaOS();
   }
   if (aba === 'compressores') {
+    fecharFormCompressor();
     renderizarListaCompressores();
     renderizarSeletorItensCompressor();
   }
-  if (aba === 'itens') renderizarTabelaItens();
+  if (aba === 'itens') {
+    fecharFormItem();
+    renderizarTabelaItens();
+  }
   if (aba === 'historico') renderizarHistorico();
 }
 
 // =========================================================
 // 4. ABA: CADASTRO GERAL DE ITENS (COM VALOR UNITÁRIO)
 // =========================================================
+function abrirFormItem(modoEdicao = false) {
+  if (!modoEdicao) {
+    limparFormItem();
+  }
+  const painel = document.getElementById('painel-form-item');
+  if (painel) {
+    painel.classList.remove('hidden');
+    painel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  document.getElementById('item-numero')?.focus();
+  lucide.createIcons();
+}
+
+function fecharFormItem() {
+  limparFormItem();
+  const painel = document.getElementById('painel-form-item');
+  if (painel) {
+    painel.classList.add('hidden');
+  }
+}
+
 function configurarFormularioItem() {
   const form = document.getElementById('form-item');
   if (!form || form.dataset.bound) return;
@@ -251,7 +278,7 @@ function configurarFormularioItem() {
     }
 
     salvarStorage(STORAGE_KEYS.ITENS, itens);
-    limparFormItem();
+    fecharFormItem();
     renderizarTabelaItens();
     renderizarSeletorItensCompressor();
     renderizarTabelaSelecaoChecklist();
@@ -271,6 +298,8 @@ function editarItem(id) {
   document.getElementById('item-valor').value = (Number(item.valor) || 0).toFixed(2);
   document.getElementById('item-qtd').value = item.qtdPadrao;
   document.getElementById('form-item-titulo').textContent = 'Editar Item / Peça';
+
+  abrirFormItem(true);
 }
 
 function excluirItem(id) {
@@ -285,17 +314,26 @@ function excluirItem(id) {
   }));
   salvarStorage(STORAGE_KEYS.COMPRESSORES, compressores);
 
+  if (document.getElementById('item-id')?.value === id) {
+    fecharFormItem();
+  }
+
   renderizarTabelaItens();
   renderizarListaCompressores();
   mostrarToast('Item excluído.', 'aviso');
 }
 
 function limparFormItem() {
-  document.getElementById('form-item').reset();
-  document.getElementById('item-id').value = '';
-  document.getElementById('item-valor').value = '0.00';
-  document.getElementById('item-qtd').value = 1;
-  document.getElementById('form-item-titulo').textContent = 'Cadastrar Novo Item / Peça';
+  const form = document.getElementById('form-item');
+  if (form) form.reset();
+  const itemId = document.getElementById('item-id');
+  if (itemId) itemId.value = '';
+  const itemValor = document.getElementById('item-valor');
+  if (itemValor) itemValor.value = '0.00';
+  const itemQtd = document.getElementById('item-qtd');
+  if (itemQtd) itemQtd.value = 1;
+  const titulo = document.getElementById('form-item-titulo');
+  if (titulo) titulo.textContent = 'Cadastrar Novo Item / Peça';
 }
 
 function renderizarTabelaItens() {
@@ -321,12 +359,12 @@ function renderizarTabelaItens() {
   tbody.innerHTML = filtrados.map(item => `
     <tr class="hover:bg-slate-50">
       <td class="p-3 font-mono text-xs font-bold text-slate-600">${escaparHTML(item.numero)}</td>
-      <td class="p-3 font-mono text-xs text-blue-700 font-semibold">${escaparHTML(item.codigo)}</td>
+      <td class="p-3 font-mono text-xs text-emerald-700 font-semibold">${escaparHTML(item.codigo)}</td>
       <td class="p-3 font-medium text-slate-800">${escaparHTML(item.nome)}</td>
       <td class="p-3 text-right font-semibold text-emerald-700">${formatarMoeda(item.valor)}</td>
       <td class="p-3 text-center font-semibold">${item.qtdPadrao}</td>
       <td class="p-3 text-right space-x-1">
-        <button type="button" onclick="editarItem('${escaparHTML(item.id)}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="Editar">
+        <button type="button" onclick="editarItem('${escaparHTML(item.id)}')" class="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded" title="Editar">
           <i data-lucide="pencil" class="w-4 h-4"></i>
         </button>
         <button type="button" onclick="excluirItem('${escaparHTML(item.id)}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded" title="Excluir">
@@ -342,6 +380,27 @@ function renderizarTabelaItens() {
 // =========================================================
 // 5. ABA: CADASTRO DE COMPRESSORES E VÍNCULO DE ITENS
 // =========================================================
+function abrirFormCompressor(modoEdicao = false) {
+  if (!modoEdicao) {
+    limparFormCompressor();
+  }
+  const painel = document.getElementById('painel-form-compressor');
+  if (painel) {
+    painel.classList.remove('hidden');
+    painel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  document.getElementById('comp-marca')?.focus();
+  lucide.createIcons();
+}
+
+function fecharFormCompressor() {
+  limparFormCompressor();
+  const painel = document.getElementById('painel-form-compressor');
+  if (painel) {
+    painel.classList.add('hidden');
+  }
+}
+
 function renderizarSeletorItensCompressor() {
   const container = document.getElementById('comp-lista-selecao-itens');
   const countSpan = document.getElementById('comp-itens-vinculados-count');
@@ -369,9 +428,9 @@ function renderizarSeletorItensCompressor() {
         <div class="flex items-center gap-2 min-w-0">
           <input type="checkbox" ${marcado ? 'checked' : ''}
             onchange="alternarVinculoItemCompressor('${escaparHTML(item.id)}', this.checked)"
-            class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 shrink-0" />
+            class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 shrink-0" />
           <span class="font-mono font-bold text-slate-500 shrink-0">#${escaparHTML(item.numero)}</span>
-          <span class="font-mono text-blue-700 font-semibold shrink-0">${escaparHTML(item.codigo)}</span>
+          <span class="font-mono text-emerald-700 font-semibold shrink-0">${escaparHTML(item.codigo)}</span>
           <span class="text-slate-800 font-medium truncate">${escaparHTML(item.nome)}</span>
         </div>
         <span class="text-slate-500 font-semibold shrink-0">${formatarMoeda(item.valor)} • Qtd: ${item.qtdPadrao}</span>
@@ -428,7 +487,7 @@ function configurarFormularioCompressor() {
     }
 
     salvarStorage(STORAGE_KEYS.COMPRESSORES, compressores);
-    limparFormCompressor();
+    fecharFormCompressor();
     renderizarListaCompressores();
     popularSelectCompressoresChecklist();
   });
@@ -447,21 +506,30 @@ function editarCompressor(id) {
 
   itensSelecionadosNoFormCompressor = new Set(comp.itensVinculados || []);
   renderizarSeletorItensCompressor();
+  abrirFormCompressor(true);
 }
 
 function excluirCompressor(id) {
   if (!confirm('Deseja realmente excluir este compressor?')) return;
   const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []).filter(c => c.id !== id);
   salvarStorage(STORAGE_KEYS.COMPRESSORES, compressores);
+
+  if (document.getElementById('comp-id')?.value === id) {
+    fecharFormCompressor();
+  }
+
   renderizarListaCompressores();
   popularSelectCompressoresChecklist();
   mostrarToast('Compressor excluído.', 'aviso');
 }
 
 function limparFormCompressor() {
-  document.getElementById('form-compressor').reset();
-  document.getElementById('comp-id').value = '';
-  document.getElementById('form-compressor-titulo').textContent = 'Cadastrar Novo Compressor';
+  const form = document.getElementById('form-compressor');
+  if (form) form.reset();
+  const compId = document.getElementById('comp-id');
+  if (compId) compId.value = '';
+  const titulo = document.getElementById('form-compressor-titulo');
+  if (titulo) titulo.textContent = 'Cadastrar Novo Compressor';
   itensSelecionadosNoFormCompressor.clear();
   renderizarSeletorItensCompressor();
 }
@@ -479,7 +547,7 @@ function renderizarListaCompressores() {
   container.innerHTML = compressores.map(c => `
     <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">${escaparHTML(c.marca)}</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">${escaparHTML(c.marca)}</span>
         <h3 class="font-bold text-slate-900 text-sm truncate">${escaparHTML(c.modelo)}</h3>
         <p class="text-xs text-slate-500 truncate">${escaparHTML(c.descricao || 'Sem descrição adicional')}</p>
         <span class="inline-block mt-1.5 text-[11px] font-semibold bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-700">
@@ -488,7 +556,7 @@ function renderizarListaCompressores() {
       </div>
       <div class="flex flex-col gap-1.5 shrink-0">
         <button type="button" onclick="editarCompressor('${escaparHTML(c.id)}')"
-          class="px-3 py-1.5 bg-white hover:bg-blue-50 text-blue-700 border border-slate-200 rounded text-xs font-semibold">
+          class="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 rounded text-xs font-semibold">
           Editar
         </button>
         <button type="button" onclick="excluirCompressor('${escaparHTML(c.id)}')"
@@ -589,14 +657,14 @@ function renderizarTabelaSelecaoChecklist() {
     const valorUnit = Number(item.valor) || 0;
     const subtotal = valorUnit * st.qtd;
     return `
-      <tr class="${st.marcado ? 'bg-blue-50/70' : 'hover:bg-slate-50'}">
+      <tr class="${st.marcado ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
         <td class="p-2.5 text-center">
           <input type="checkbox" ${st.marcado ? 'checked' : ''}
             onchange="alternarItemChecklist('${escaparHTML(item.id)}', this.checked)"
-            class="w-4 h-4 rounded text-blue-600 cursor-pointer" />
+            class="w-4 h-4 rounded text-emerald-600 cursor-pointer" />
         </td>
         <td class="p-2.5 font-mono text-xs font-bold text-slate-600">${escaparHTML(item.numero)}</td>
-        <td class="p-2.5 font-mono text-xs text-blue-700 font-semibold">${escaparHTML(item.codigo)}</td>
+        <td class="p-2.5 font-mono text-xs text-emerald-700 font-semibold">${escaparHTML(item.codigo)}</td>
         <td class="p-2.5 font-medium text-slate-800">${escaparHTML(item.nome)}</td>
         <td class="p-2.5 text-right font-mono text-xs text-slate-600">${formatarMoeda(valorUnit)}</td>
         <td class="p-2.5 text-center">
@@ -960,11 +1028,11 @@ function renderizarHistorico() {
         </div>
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 shrink-0">
           <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', false)"
-            class="px-3 py-2 sm:py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg text-center">
+            class="px-3 py-2 sm:py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg text-center">
             Carregar Checklist
           </button>
           <button type="button" onclick="reabrirChecklistHistorico('${escaparHTML(reg.id)}', true)"
-            class="px-3 py-2 sm:py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-lg text-center">
+            class="px-3 py-2 sm:py-1.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold rounded-lg text-center">
             Enviar para O.S.
           </button>
         </div>
