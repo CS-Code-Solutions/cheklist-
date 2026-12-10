@@ -6,14 +6,14 @@
   <title>CompressorTech | Gestão de Peças, Checklist & Ordem de Serviço</title>
 
   <!-- 1. Anti-FOUC obrigatório antes de qualquer CSS ou renderização -->
-  <script src="js/anti-flicker.js?v=2"></script>
+  <script src="js/anti-flicker.js?v=4"></script>
 
   <!-- 2. Tailwind CSS & Ícones Lucide -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- 3. Estilos Globais e Regras de Impressão A4 -->
-  <link rel="stylesheet" href="css/style.css?v=2" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -23,8 +23,13 @@
   <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 no-print">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
       <div class="bg-slate-900 p-6 text-center border-b border-slate-800">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-amber-500 text-slate-950 mb-3 shadow-lg">
-          <i data-lucide="wrench" class="w-7 h-7"></i>
+        <div class="inline-flex items-center justify-center h-16 px-3 rounded-xl bg-white/95 mb-3 shadow-lg">
+          <img src="klogo.png" alt="Logo klogo"
+            onerror="this.style.display='none'; document.getElementById('login-logo-fallback').classList.remove('hidden');"
+            class="logo-brand h-12 w-auto max-w-[180px] object-contain select-none pointer-events-none" />
+          <div id="login-logo-fallback" class="hidden w-12 h-12 rounded-lg bg-amber-500 text-slate-950 items-center justify-center">
+            <i data-lucide="wrench" class="w-6 h-6"></i>
+          </div>
         </div>
         <h1 class="text-2xl font-bold text-white tracking-tight">CompressorTech</h1>
         <p class="text-slate-400 text-sm mt-1">Checklist Técnico, O.S. & Catálogo Multimarcas</p>
@@ -94,8 +99,13 @@
     <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 no-print border-b border-slate-800">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center shadow">
-            <i data-lucide="wrench" class="w-5 h-5"></i>
+          <div class="h-11 px-2.5 rounded-lg bg-white/95 flex items-center justify-center shadow">
+            <img src="klogo.png" alt="Logo klogo"
+              onerror="this.style.display='none'; document.getElementById('header-logo-fallback').classList.remove('hidden');"
+              class="logo-brand h-8 w-auto max-w-[120px] object-contain select-none pointer-events-none" />
+            <div id="header-logo-fallback" class="hidden w-9 h-9 rounded-lg bg-amber-500 text-slate-950 items-center justify-center">
+              <i data-lucide="wrench" class="w-5 h-5"></i>
+            </div>
           </div>
           <div>
             <span class="font-bold text-lg tracking-tight block leading-none">CompressorTech</span>
@@ -304,23 +314,42 @@
            ABA 2: GERAR ORDEM DE SERVIÇO (BASE DA IMAGEM)
       ====================================================== -->
       <section id="view-os" class="tab-view hidden space-y-6">
-        <!-- Formulário de Dados da O.S. (Oculto na impressão) -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 no-print space-y-5">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <h2 class="text-lg font-bold text-slate-900">Gerar Ordem de Serviço</h2>
-              <p class="text-xs text-slate-500">Baseada no modelo de O.S.[span_1](start_span)[span_1](end_span). Os itens selecionados no checklist entram automaticamente onde constavam as anotações manuais.</p>
+              <p class="text-xs text-slate-500">Selecione um checklist já salvo do histórico ou puxe os itens marcados no checklist atual.</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="sincronizarItensChecklistNaOS()"
-                class="px-3.5 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow flex items-center gap-1.5">
+                class="px-3.5 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg flex items-center gap-1.5">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                <span>Puxar Itens do Checklist</span>
+                <span>Puxar Checklist Atual</span>
               </button>
               <button type="button" onclick="imprimirOrdemServico()"
                 class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow flex items-center gap-1.5">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Imprimir O.S.</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Seletor de Checklist Salvo no Histórico -->
+          <div class="bg-amber-50/80 border border-amber-300/80 rounded-xl p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-8">
+              <label class="block text-[11px] font-extrabold uppercase text-amber-950 mb-1">
+                Selecionar Checklist Já Salvo no Histórico
+              </label>
+              <select id="os-historico-select"
+                class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="">— Nenhum checklist salvo no histórico ainda —</option>
+              </select>
+            </div>
+            <div class="md:col-span-4">
+              <button type="button" onclick="carregarChecklistHistoricoNaOS()"
+                class="w-full py-2 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold rounded-lg shadow flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                <span>Carregar Checklist Salvo na O.S.</span>
               </button>
             </div>
           </div>
@@ -478,12 +507,10 @@
 
         <!-- FOLHA A4 DE ORDEM DE SERVIÇO -->
         <div id="print-os-sheet" class="bg-white rounded-xl shadow-md border border-slate-400 p-5 sm:p-7 print-os-area text-slate-900">
-          <!-- Título Superior -->
           <div class="text-center font-extrabold text-sm tracking-wider uppercase border-b-2 border-slate-900 pb-1.5 mb-2">
             ORDEM DE SERVIÇO
           </div>
 
-          <!-- Cabeçalho Emitente + Nº O.S. -->
           <div class="grid grid-cols-12 border border-slate-700 text-[11px]">
             <div class="col-span-9 p-2 border-r border-slate-700 space-y-0.5">
               <p class="font-extrabold text-xs uppercase" id="os-view-emitente-nome">KARBON COMERCIAL E INDUSTRIAL LTDA</p>
@@ -496,7 +523,6 @@
             </div>
           </div>
 
-          <!-- Bloco Cliente -->
           <div class="grid grid-cols-12 border-x border-b border-slate-700 text-[11px]">
             <div class="col-span-6 p-1.5 border-r border-b border-slate-700">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Nome / Razão Social</span>
@@ -542,12 +568,10 @@
             </div>
           </div>
 
-          <!-- Faixa OBJETOS -->
           <div class="bg-slate-200 border-x border-b border-slate-700 text-center text-[10px] font-extrabold uppercase py-0.5">
             OBJETOS
           </div>
 
-          <!-- Campos do Objeto -->
           <div class="grid grid-cols-12 border-x border-b border-slate-700 text-[11px]">
             <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
               <span class="block text-[9px] font-bold uppercase text-slate-500">Descrição</span>
@@ -580,7 +604,6 @@
             </div>
           </div>
 
-          <!-- Observações + Totais -->
           <div class="grid grid-cols-12 border-x border-b border-slate-700 text-[11px]">
             <div class="col-span-6 p-2 border-r border-slate-700 flex flex-col justify-between">
               <div>
@@ -623,7 +646,6 @@
             </div>
           </div>
 
-          <!-- ÁREA DE ITENS / PEÇAS DO CHECKLIST (SUBSTITUI A ESCRITA À CANETA) -->
           <div class="border-x border-b border-slate-700 p-3 min-h-[210px]">
             <div class="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
               <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800">
@@ -633,11 +655,10 @@
             </div>
 
             <div id="os-view-lista-itens" class="space-y-1.5 font-mono text-xs text-slate-900">
-              <p class="text-slate-400 italic text-[11px]">Nenhum item do checklist selecionado ainda. Marque os itens na aba "Gerar Checklist" e clique em "Enviar para O.S.".</p>
+              <p class="text-slate-400 italic text-[11px]">Nenhum item do checklist selecionado ainda. Selecione um checklist salvo acima ou marque itens na aba "Gerar Checklist".</p>
             </div>
           </div>
 
-          <!-- Assinaturas -->
           <div class="grid grid-cols-2 gap-8 mt-10 pt-2 text-center text-[11px] font-semibold">
             <div class="border-t border-slate-800 pt-1">Ass. Cliente</div>
             <div class="border-t border-slate-800 pt-1">Ass. Técnico</div>
@@ -818,7 +839,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 no-print"></div>
 
   <!-- Scripts da Aplicação -->
-  <script src="js/db-seed.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/db-seed.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>
