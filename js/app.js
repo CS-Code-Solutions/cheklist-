@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
 let modoAuthAtual = 'login';
 let estadoChecklist = {};
 let itensSelecionadosNoFormCompressor = new Set();
+let compressoresSelecionadosNoFormItem = new Set();
 let itensNaOS = [];
 
 // =========================================================
@@ -220,12 +221,13 @@ function navegarAba(aba) {
 }
 
 // =========================================================
-// 4. ABA: CADASTRO GERAL DE ITENS (COM VALOR UNITÁRIO)
+// 4. ABA: CADASTRO GERAL DE ITENS (COM VALOR E VÍNCULO)
 // =========================================================
 function abrirFormItem(modoEdicao = false) {
   if (!modoEdicao) {
     limparFormItem();
   }
+  renderizarSeletorCompressoresItem();
   const painel = document.getElementById('painel-form-item');
   if (painel) {
     painel.classList.remove('hidden');
@@ -243,6 +245,54 @@ function fecharFormItem() {
   }
 }
 
+function renderizarSeletorCompressoresItem() {
+  const container = document.getElementById('item-lista-selecao-compressores');
+  const countSpan = document.getElementById('item-compressores-vinculados-count');
+  const termo = (document.getElementById('item-filtro-compressores')?.value || '').toLowerCase();
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+
+  if (countSpan) countSpan.textContent = compressoresSelecionadosNoFormItem.size;
+  if (!container) return;
+
+  const filtrados = compressores.filter(c =>
+    c.marca.toLowerCase().includes(termo) ||
+    c.modelo.toLowerCase().includes(termo) ||
+    (c.descricao || '').toLowerCase().includes(termo)
+  );
+
+  if (filtrados.length === 0) {
+    container.innerHTML = `<p class="p-4 text-xs text-slate-400 text-center">Nenhum compressor cadastrado.</p>`;
+    return;
+  }
+
+  container.innerHTML = filtrados.map(comp => {
+    const marcado = compressoresSelecionadosNoFormItem.has(comp.id);
+    return `
+      <label class="flex items-center justify-between gap-2 p-2.5 hover:bg-slate-50 cursor-pointer text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <input type="checkbox" ${marcado ? 'checked' : ''}
+            onchange="alternarVinculoCompressorNoItem('${escaparHTML(comp.id)}', this.checked)"
+            class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 shrink-0" />
+          <span class="font-bold uppercase text-emerald-700 shrink-0">${escaparHTML(comp.marca)}</span>
+          <span class="text-slate-800 font-semibold truncate">${escaparHTML(comp.modelo)}</span>
+          ${comp.descricao ? `<span class="text-slate-400 truncate">• ${escaparHTML(comp.descricao)}</span>` : ''}
+        </div>
+        <span class="text-slate-500 font-medium shrink-0">${(comp.itensVinculados || []).length} peças</span>
+      </label>
+    `;
+  }).join('');
+}
+
+function alternarVinculoCompressorNoItem(compId, marcado) {
+  if (marcado) {
+    compressoresSelecionadosNoFormItem.add(compId);
+  } else {
+    compressoresSelecionadosNoFormItem.delete(compId);
+  }
+  const countSpan = document.getElementById('item-compressores-vinculados-count');
+  if (countSpan) countSpan.textContent = compressoresSelecionadosNoFormItem.size;
+}
+
 function configurarFormularioItem() {
   const form = document.getElementById('form-item');
   if (!form || form.dataset.bound) return;
@@ -250,7 +300,7 @@ function configurarFormularioItem() {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const id = document.getElementById('item-id').value;
+    const idExistente = document.getElementById('item-id').value;
     const numero = document.getElementById('item-numero').value.trim() || '-';
     const codigo = document.getElementById('item-codigo').value.trim();
     const nome = document.getElementById('item-nome').value.trim();
@@ -258,16 +308,18 @@ function configurarFormularioItem() {
     const qtdPadrao = Math.max(1, parseInt(document.getElementById('item-qtd').value, 10) || 1);
 
     const itens = lerStorage(STORAGE_KEYS.ITENS, []);
+    let itemIdFinal = idExistente;
 
-    if (id) {
-      const idx = itens.findIndex(i => i.id === id);
+    if (idExistente) {
+      const idx = itens.findIndex(i => i.id === idExistente);
       if (idx !== -1) {
         itens[idx] = { ...itens[idx], numero, codigo, nome, valor, qtdPadrao };
       }
       mostrarToast('Item atualizado!');
     } else {
+      itemIdFinal = 'item_' + Date.now();
       itens.push({
-        id: 'item_' + Date.now(),
+        id: itemIdFinal,
         numero,
         codigo,
         nome,
@@ -278,11 +330,27 @@ function configurarFormularioItem() {
     }
 
     salvarStorage(STORAGE_KEYS.ITENS, itens);
+
+    // Atualiza o vínculo deste item nos compressores marcados/desmarcados
+    const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []).map(comp => {
+      const atuais = new Set(comp.itensVinculados || []);
+      if (compressoresSelecionadosNoFormItem.has(comp.id)) {
+        atuais.add(itemIdFinal);
+      } else {
+        atuais.delete(itemIdFinal);
+      }
+      return {
+        ...comp,
+        itensVinculados: Array.from(atuais)
+      };
+    });
+    salvarStorage(STORAGE_KEYS.COMPRESSORES, compressores);
+
     fecharFormItem();
     renderizarTabelaItens();
+    renderizarListaCompressores();
     renderizarSeletorItensCompressor();
-    renderizarTabelaSelecaoChecklist();
-    renderizarFolhaImpressao();
+    popularSelectCompressoresChecklist();
   });
 }
 
@@ -298,6 +366,14 @@ function editarItem(id) {
   document.getElementById('item-valor').value = (Number(item.valor) || 0).toFixed(2);
   document.getElementById('item-qtd').value = item.qtdPadrao;
   document.getElementById('form-item-titulo').textContent = 'Editar Item / Peça';
+
+  // Carrega todos os compressores que atualmente possuem este item vinculado
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
+  compressoresSelecionadosNoFormItem = new Set(
+    compressores
+      .filter(c => (c.itensVinculados || []).includes(item.id))
+      .map(c => c.id)
+  );
 
   abrirFormItem(true);
 }
@@ -320,6 +396,7 @@ function excluirItem(id) {
 
   renderizarTabelaItens();
   renderizarListaCompressores();
+  popularSelectCompressoresChecklist();
   mostrarToast('Item excluído.', 'aviso');
 }
 
@@ -332,8 +409,13 @@ function limparFormItem() {
   if (itemValor) itemValor.value = '0.00';
   const itemQtd = document.getElementById('item-qtd');
   if (itemQtd) itemQtd.value = 1;
+  const filtroComp = document.getElementById('item-filtro-compressores');
+  if (filtroComp) filtroComp.value = '';
   const titulo = document.getElementById('form-item-titulo');
   if (titulo) titulo.textContent = 'Cadastrar Novo Item / Peça';
+
+  compressoresSelecionadosNoFormItem.clear();
+  renderizarSeletorCompressoresItem();
 }
 
 function renderizarTabelaItens() {
@@ -341,6 +423,7 @@ function renderizarTabelaItens() {
   const totalSpan = document.getElementById('total-itens-catalogo');
   const termo = (document.getElementById('busca-catalogo-itens')?.value || '').toLowerCase();
   const itens = lerStorage(STORAGE_KEYS.ITENS, []);
+  const compressores = lerStorage(STORAGE_KEYS.COMPRESSORES, []);
 
   if (totalSpan) totalSpan.textContent = itens.length;
   if (!tbody) return;
@@ -352,27 +435,35 @@ function renderizarTabelaItens() {
   );
 
   if (filtrados.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Nenhum item encontrado.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Nenhum item encontrado.</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = filtrados.map(item => `
-    <tr class="hover:bg-slate-50">
-      <td class="p-3 font-mono text-xs font-bold text-slate-600">${escaparHTML(item.numero)}</td>
-      <td class="p-3 font-mono text-xs text-emerald-700 font-semibold">${escaparHTML(item.codigo)}</td>
-      <td class="p-3 font-medium text-slate-800">${escaparHTML(item.nome)}</td>
-      <td class="p-3 text-right font-semibold text-emerald-700">${formatarMoeda(item.valor)}</td>
-      <td class="p-3 text-center font-semibold">${item.qtdPadrao}</td>
-      <td class="p-3 text-right space-x-1">
-        <button type="button" onclick="editarItem('${escaparHTML(item.id)}')" class="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded" title="Editar">
-          <i data-lucide="pencil" class="w-4 h-4"></i>
-        </button>
-        <button type="button" onclick="excluirItem('${escaparHTML(item.id)}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded" title="Excluir">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-        </button>
-      </td>
-    </tr>
-  `).join('');
+  tbody.innerHTML = filtrados.map(item => {
+    const vinculados = compressores.filter(c => (c.itensVinculados || []).includes(item.id));
+    const badgeCompressores = vinculados.length > 0
+      ? vinculados.map(c => `<span class="inline-block bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1 mb-0.5">${escaparHTML(c.marca)} ${escaparHTML(c.modelo)}</span>`).join('')
+      : `<span class="text-[11px] text-slate-400 italic">Nenhum</span>`;
+
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="p-3 font-mono text-xs font-bold text-slate-600">${escaparHTML(item.numero)}</td>
+        <td class="p-3 font-mono text-xs text-emerald-700 font-semibold">${escaparHTML(item.codigo)}</td>
+        <td class="p-3 font-medium text-slate-800">${escaparHTML(item.nome)}</td>
+        <td class="p-3">${badgeCompressores}</td>
+        <td class="p-3 text-right font-semibold text-emerald-700">${formatarMoeda(item.valor)}</td>
+        <td class="p-3 text-center font-semibold">${item.qtdPadrao}</td>
+        <td class="p-3 text-right space-x-1">
+          <button type="button" onclick="editarItem('${escaparHTML(item.id)}')" class="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded" title="Editar">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="excluirItem('${escaparHTML(item.id)}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded" title="Excluir">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
 
   lucide.createIcons();
 }
@@ -489,6 +580,7 @@ function configurarFormularioCompressor() {
     salvarStorage(STORAGE_KEYS.COMPRESSORES, compressores);
     fecharFormCompressor();
     renderizarListaCompressores();
+    renderizarTabelaItens();
     popularSelectCompressoresChecklist();
   });
 }
@@ -519,6 +611,7 @@ function excluirCompressor(id) {
   }
 
   renderizarListaCompressores();
+  renderizarTabelaItens();
   popularSelectCompressoresChecklist();
   mostrarToast('Compressor excluído.', 'aviso');
 }
@@ -1086,6 +1179,7 @@ function carregarTudoNaInterface() {
   renderizarTabelaItens();
   renderizarListaCompressores();
   renderizarSeletorItensCompressor();
+  renderizarSeletorCompressoresItem();
   popularSelectCompressoresChecklist();
   popularSelectHistoricoOS();
   renderizarFolhaOS();
