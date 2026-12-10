@@ -11,9 +11,9 @@ const STORAGE_KEYS = {
 };
 
 let modoAuthAtual = 'login';
-let estadoChecklist = {}; // { [itemId]: { marcado: boolean, qtd: number } }
+let estadoChecklist = {};
 let itensSelecionadosNoFormCompressor = new Set();
-let itensNaOS = []; // [{ id, numero, codigo, nome, qtd }]
+let itensNaOS = [];
 
 // =========================================================
 // 1. UTILITÁRIOS DE SEGURANÇA E PERSISTÊNCIA LOCAL
@@ -196,7 +196,10 @@ function navegarAba(aba) {
   });
 
   if (aba === 'checklist') popularSelectCompressoresChecklist();
-  if (aba === 'os') renderizarFolhaOS();
+  if (aba === 'os') {
+    popularSelectHistoricoOS();
+    renderizarFolhaOS();
+  }
   if (aba === 'compressores') {
     renderizarListaCompressores();
     renderizarSeletorItensCompressor();
@@ -668,11 +671,14 @@ function salvarEImprimirChecklist() {
     data: new Date().toLocaleString('pt-BR'),
     compressorId: comp.id,
     compressorTitulo: `${comp.marca} ${comp.modelo}`,
+    marca: comp.marca,
+    modelo: comp.modelo,
     cliente: document.getElementById('checklist-cliente')?.value.trim() || 'Não informado',
     os: document.getElementById('checklist-os')?.value.trim() || '—',
     itens: selecionados
   });
   salvarStorage(STORAGE_KEYS.HISTORICO, historico);
+  popularSelectHistoricoOS();
 
   atualizarCabecalhoImpressao();
   renderizarFolhaImpressao();
@@ -682,8 +688,63 @@ function salvarEImprimirChecklist() {
 }
 
 // =========================================================
-// 7. ABA: GERAR ORDEM DE SERVIÇO (BASE DA IMAGEM)
+// 7. ABA: GERAR ORDEM DE SERVIÇO (HISTÓRICO + CHECKLIST)
 // =========================================================
+function popularSelectHistoricoOS() {
+  const select = document.getElementById('os-historico-select');
+  if (!select) return;
+
+  const historico = lerStorage(STORAGE_KEYS.HISTORICO, []);
+  const valorAnterior = select.value;
+
+  if (historico.length === 0) {
+    select.innerHTML = `<option value="">— Nenhum checklist salvo no histórico ainda —</option>`;
+    return;
+  }
+
+  select.innerHTML =
+    `<option value="">— Selecione um checklist salvo no histórico —</option>` +
+    historico.map(reg => `
+      <option value="${escaparHTML(reg.id)}">
+        ${escaparHTML(reg.compressorTitulo)} | Cliente: ${escaparHTML(reg.cliente)} | O.S.: ${escaparHTML(reg.os)} (${reg.itens.length} itens) - ${escaparHTML(reg.data)}
+      </option>
+    `).join('');
+
+  if (valorAnterior && historico.some(h => h.id === valorAnterior)) {
+    select.value = valorAnterior;
+  }
+}
+
+function carregarChecklistHistoricoNaOS() {
+  const select = document.getElementById('os-historico-select');
+  const histId = select?.value;
+  if (!histId) {
+    mostrarToast('Selecione um checklist salvo na lista antes de carregar.', 'aviso');
+    return;
+  }
+
+  const historico = lerStorage(STORAGE_KEYS.HISTORICO, []);
+  const reg = historico.find(h => h.id === histId);
+  if (!reg) return;
+
+  if (reg.marca) document.getElementById('os-obj-marca').value = reg.marca;
+  if (reg.modelo) document.getElementById('os-obj-modelo').value = reg.modelo;
+  if (!reg.marca && !reg.modelo && reg.compressorTitulo) {
+    document.getElementById('os-obj-modelo').value = reg.compressorTitulo;
+  }
+
+  if (reg.cliente && reg.cliente !== 'Não informado') {
+    document.getElementById('os-cliente-nome').value = reg.cliente;
+  }
+  if (reg.os && reg.os !== '—') {
+    document.getElementById('os-numero').value = reg.os;
+  }
+
+  itensNaOS = (reg.itens || []).map(i => ({ ...i }));
+  renderizarFolhaOS();
+  mostrarToast(`Checklist "${reg.compressorTitulo}" carregado na Ordem de Serviço!`);
+}
+
 function enviarChecklistParaOS() {
   const selecionados = obterItensMarcadosChecklist();
   if (selecionados.length === 0) {
@@ -717,7 +778,7 @@ function enviarChecklistParaOS() {
 function sincronizarItensChecklistNaOS() {
   const selecionados = obterItensMarcadosChecklist();
   if (selecionados.length === 0) {
-    mostrarToast('Nenhum item marcado no checklist atual.', 'aviso');
+    mostrarToast('Nenhum item marcado no checklist atual. Você também pode selecionar um salvo do histórico.', 'aviso');
     return;
   }
   itensNaOS = selecionados.map(i => ({ ...i }));
@@ -778,7 +839,7 @@ function renderizarFolhaOS() {
   if (!listaContainer) return;
 
   if (itensNaOS.length === 0) {
-    listaContainer.innerHTML = `<p class="text-slate-400 italic text-[11px]">Nenhum item do checklist selecionado ainda. Marque os itens na aba "Gerar Checklist" e clique em "Enviar para O.S.".</p>`;
+    listaContainer.innerHTML = `<p class="text-slate-400 italic text-[11px]">Nenhum item do checklist selecionado ainda. Selecione um checklist salvo acima ou marque itens na aba "Gerar Checklist".</p>`;
     return;
   }
 
@@ -883,6 +944,7 @@ function carregarTudoNaInterface() {
   renderizarListaCompressores();
   renderizarSeletorItensCompressor();
   popularSelectCompressoresChecklist();
+  popularSelectHistoricoOS();
   renderizarFolhaOS();
   renderizarHistorico();
   lucide.createIcons();
