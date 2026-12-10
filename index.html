@@ -1,20 +1,19 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CompressorTech | Gestão de Peças & Checklist de Manutenção</title>
+  <title>CompressorTech | Gestão de Peças, Checklist & Ordem de Serviço</title>
 
   <!-- 1. Anti-FOUC obrigatório antes de qualquer CSS ou renderização -->
-  <script src="js/anti-flicker.js?v=1"></script>
+  <script src="js/anti-flicker.js?v=2"></script>
 
   <!-- 2. Tailwind CSS & Ícones Lucide -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- 3. Estilos Globais e Regras de Impressão A4 -->
-  <link rel="stylesheet" href="css/style.css?v=1" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -28,7 +27,7 @@
           <i data-lucide="wrench" class="w-7 h-7"></i>
         </div>
         <h1 class="text-2xl font-bold text-white tracking-tight">CompressorTech</h1>
-        <p class="text-slate-400 text-sm mt-1">Checklist Técnico & Catálogo Multimarcas</p>
+        <p class="text-slate-400 text-sm mt-1">Checklist Técnico, O.S. & Catálogo Multimarcas</p>
       </div>
 
       <div class="p-6 space-y-5">
@@ -100,7 +99,7 @@
           </div>
           <div>
             <span class="font-bold text-lg tracking-tight block leading-none">CompressorTech</span>
-            <span class="text-[11px] text-amber-400 font-medium">Checklist & Peças Multimarcas</span>
+            <span class="text-[11px] text-amber-400 font-medium">Checklist, O.S. & Peças Multimarcas</span>
           </div>
         </div>
 
@@ -138,6 +137,12 @@
             <span>Gerar Checklist</span>
           </button>
 
+          <button type="button" data-tab="os" onclick="navegarAba('os')"
+            class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>Gerar Ordem de Serviço</span>
+          </button>
+
           <button type="button" data-tab="compressores" onclick="navegarAba('compressores')"
             class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap transition">
             <i data-lucide="cpu" class="w-4 h-4"></i>
@@ -166,12 +171,11 @@
            ABA 1: GERAR CHECKLIST & IMPRESSÃO
       ====================================================== -->
       <section id="view-checklist" class="tab-view space-y-6">
-        <!-- Painel de Seleção (Oculto na impressão) -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 no-print space-y-5">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 class="text-lg font-bold text-slate-900">1. Selecione o Compressor e os Itens de Revisão</h2>
-              <p class="text-xs text-slate-500">Marque apenas as peças necessárias para manutenção/orçamento e clique em imprimir.</p>
+              <p class="text-xs text-slate-500">Marque apenas as peças necessárias para manutenção/orçamento, imprima ou envie para a Ordem de Serviço.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="selecionarTodosChecklist(true)"
@@ -182,6 +186,11 @@
                 class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
                 Desmarcar Todos
               </button>
+              <button type="button" onclick="enviarChecklistParaOS()"
+                class="px-3.5 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow flex items-center gap-1.5 transition">
+                <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+                <span>Enviar para O.S.</span>
+              </button>
               <button type="button" onclick="salvarEImprimirChecklist()"
                 class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow flex items-center gap-2 transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
@@ -190,7 +199,6 @@
             </div>
           </div>
 
-          <!-- Dados da Ordem / Cliente e Escolha do Compressor -->
           <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div class="md:col-span-2">
               <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Compressor / Modelo *</label>
@@ -207,12 +215,11 @@
 
             <div>
               <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nº O.S. / Série</label>
-              <input type="text" id="checklist-os" oninput="atualizarCabecalhoImpressao()" placeholder="Ex: OS-2026-042"
+              <input type="text" id="checklist-os" oninput="atualizarCabecalhoImpressao()" placeholder="Ex: 020944"
                 class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 outline-none" />
             </div>
           </div>
 
-          <!-- Filtro rápido dentro das peças do compressor -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div class="relative flex-1">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
@@ -226,7 +233,6 @@
             </div>
           </div>
 
-          <!-- Tabela interativa de seleção de peças -->
           <div class="overflow-x-auto border border-slate-200 rounded-lg max-h-[380px]">
             <table class="w-full text-left border-collapse text-sm">
               <thead class="bg-slate-100 text-slate-700 text-xs uppercase sticky top-0 z-10">
@@ -243,8 +249,8 @@
           </div>
         </div>
 
-        <!-- FOLHA A4 DE PRÉ-VISUALIZAÇÃO E IMPRESSÃO -->
-        <div id="print-sheet" class="bg-white rounded-xl shadow-md border border-slate-300 p-6 sm:p-8 print-area">
+        <!-- FOLHA A4 DE CHECKLIST -->
+        <div id="print-sheet" class="bg-white rounded-xl shadow-md border border-slate-300 p-6 sm:p-8 print-checklist-area">
           <div class="border-b-2 border-slate-900 pb-4 mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <div class="flex items-center gap-2">
@@ -295,11 +301,355 @@
       </section>
 
       <!-- =====================================================
-           ABA 2: CADASTRO DE COMPRESSORES + VÍNCULO DE PEÇAS
+           ABA 2: GERAR ORDEM DE SERVIÇO (BASE DA IMAGEM)
+      ====================================================== -->
+      <section id="view-os" class="tab-view hidden space-y-6">
+        <!-- Formulário de Dados da O.S. (Oculto na impressão) -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 no-print space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Gerar Ordem de Serviço</h2>
+              <p class="text-xs text-slate-500">Baseada no modelo de O.S.[span_1](start_span)[span_1](end_span). Os itens selecionados no checklist entram automaticamente onde constavam as anotações manuais.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="sincronizarItensChecklistNaOS()"
+                class="px-3.5 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span>Puxar Itens do Checklist</span>
+              </button>
+              <button type="button" onclick="imprimirOrdemServico()"
+                class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow flex items-center gap-1.5">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Imprimir O.S.</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dados Emitente & Controle O.S. -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Empresa Emitente</label>
+              <input type="text" id="os-emitente-nome" value="KARBON COMERCIAL E INDUSTRIAL LTDA" oninput="renderizarFolhaOS()"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">CNPJ / IE / IM Emitente</label>
+              <input type="text" id="os-emitente-doc" value="CNPJ: 97.529.002/0001-22 | IE: 0240131729 | IM: 55094" oninput="renderizarFolhaOS()"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Endereço / Fone / E-mail Emitente</label>
+              <input type="text" id="os-emitente-contato" value="Rua Doutor Miguel Vieira Ferreira, 97, N. S. das Graças, Canoas-RS | (51) 3477-7029" oninput="renderizarFolhaOS()"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Nº Ordem de Serviço</label>
+              <input type="text" id="os-numero" value="020944" oninput="renderizarFolhaOS()"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+          </div>
+
+          <!-- Dados do Cliente -->
+          <div class="border-t border-slate-100 pt-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-3">Dados do Cliente</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="lg:col-span-2">
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Nome / Razão Social</label>
+                <input type="text" id="os-cliente-nome" oninput="renderizarFolhaOS()" placeholder="Ex: ECOSERV DESENTUPIDORA LTDA"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">E-mail do Cliente</label>
+                <input type="email" id="os-cliente-email" oninput="renderizarFolhaOS()" placeholder="cliente@empresa.com.br"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Data do Chamado</label>
+                <input type="date" id="os-data-chamado" oninput="renderizarFolhaOS()"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Endereço Completo</label>
+                <input type="text" id="os-cliente-endereco" oninput="renderizarFolhaOS()" placeholder="Rua/Av, Número, Bairro, CEP, Cidade-UF"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Telefone / Celular / Contato</label>
+                <input type="text" id="os-cliente-fone" oninput="renderizarFolhaOS()" placeholder="(51) 99999-9999 - Responsável"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">CNPJ / CPF e IE / RG</label>
+                <input type="text" id="os-cliente-doc" oninput="renderizarFolhaOS()" placeholder="CNPJ / CPF"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Tipo de Atendimento</label>
+                <input type="text" id="os-tipo-atendimento" value="BANCADA" oninput="renderizarFolhaOS()"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Atendente</label>
+                <input type="text" id="os-atendente" oninput="renderizarFolhaOS()" placeholder="Nome do atendente"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Tempo / Hora Chamado</label>
+                <input type="text" id="os-tempo-hora" value="00:00:00 | Hora: --:--" oninput="renderizarFolhaOS()"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Data Execução / Entrega</label>
+                <input type="text" id="os-datas-exec-entrega" oninput="renderizarFolhaOS()" placeholder="Execução / Entrega"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Dados do Objeto / Equipamento -->
+          <div class="border-t border-slate-100 pt-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-3">Objetos / Equipamento</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Descrição</label>
+                <input type="text" id="os-obj-descricao" value="COMPRESSOR DE AR" oninput="renderizarFolhaOS()"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Marca</label>
+                <input type="text" id="os-obj-marca" oninput="renderizarFolhaOS()" placeholder="Ex: Schulz"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Modelo / Voltagem</label>
+                <input type="text" id="os-obj-modelo" oninput="renderizarFolhaOS()" placeholder="Ex: CSL 20 BR / 220V"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Acessórios</label>
+                <input type="text" id="os-obj-acessorios" oninput="renderizarFolhaOS()" placeholder="Ex: Polia, filtro, mangueira"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Nº de Série</label>
+                <input type="text" id="os-obj-serie" oninput="renderizarFolhaOS()" placeholder="Número de série"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Problema Relatado</label>
+                <input type="text" id="os-obj-problema" oninput="renderizarFolhaOS()" placeholder="Ex: Vazamento / Perda de pressão"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Garantia / Pós Revisão</label>
+                <input type="text" id="os-obj-garantia" oninput="renderizarFolhaOS()" placeholder="Ex: Garantia / Revisão"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Controle / Técnico (Campo Caneta)</label>
+                <input type="text" id="os-obj-controle" oninput="renderizarFolhaOS()" placeholder="Ex: Técnico responsável / Controle"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Valores e Condições -->
+          <div class="border-t border-slate-100 pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Total das Peças (R$)</label>
+              <input type="text" id="os-total-pecas" value="R$ 0,0000" oninput="renderizarFolhaOS()"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Total dos Serviços (R$)</label>
+              <input type="text" id="os-total-servicos" value="R$ 0,0000" oninput="renderizarFolhaOS()"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Forma de Pagamento / Parcelamento</label>
+              <input type="text" id="os-pagamento" oninput="renderizarFolhaOS()" placeholder="Ex: À vista / Pix / Boleto"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+          </div>
+        </div>
+
+        <!-- FOLHA A4 DE ORDEM DE SERVIÇO -->
+        <div id="print-os-sheet" class="bg-white rounded-xl shadow-md border border-slate-400 p-5 sm:p-7 print-os-area text-slate-900">
+          <!-- Título Superior -->
+          <div class="text-center font-extrabold text-sm tracking-wider uppercase border-b-2 border-slate-900 pb-1.5 mb-2">
+            ORDEM DE SERVIÇO
+          </div>
+
+          <!-- Cabeçalho Emitente + Nº O.S. -->
+          <div class="grid grid-cols-12 border border-slate-700 text-[11px]">
+            <div class="col-span-9 p-2 border-r border-slate-700 space-y-0.5">
+              <p class="font-extrabold text-xs uppercase" id="os-view-emitente-nome">KARBON COMERCIAL E INDUSTRIAL LTDA</p>
+              <p id="os-view-emitente-doc" class="text-[10px] text-slate-700"></p>
+              <p id="os-view-emitente-contato" class="text-[10px] text-slate-700"></p>
+            </div>
+            <div class="col-span-3 p-2 flex flex-col justify-center items-center text-center bg-slate-50">
+              <span class="text-[10px] font-bold uppercase">Ordem de Serviço</span>
+              <span id="os-view-numero" class="text-base font-extrabold tracking-wide mt-0.5">020944</span>
+            </div>
+          </div>
+
+          <!-- Bloco Cliente -->
+          <div class="grid grid-cols-12 border-x border-b border-slate-700 text-[11px]">
+            <div class="col-span-6 p-1.5 border-r border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Nome / Razão Social</span>
+              <span id="os-view-cliente-nome" class="font-semibold">—</span>
+            </div>
+            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">E-mail</span>
+              <span id="os-view-cliente-email" class="font-medium">—</span>
+            </div>
+            <div class="col-span-3 p-1.5 border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Data do Chamado</span>
+              <span id="os-view-data-chamado" class="font-semibold">—</span>
+            </div>
+
+            <div class="col-span-6 p-1.5 border-r border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Endereço Completo</span>
+              <span id="os-view-cliente-endereco" class="font-medium">—</span>
+            </div>
+            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Telefone / Celular / Contato</span>
+              <span id="os-view-cliente-fone" class="font-semibold">—</span>
+            </div>
+            <div class="col-span-3 p-1.5 border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">CNPJ / CPF / IE</span>
+              <span id="os-view-cliente-doc" class="font-medium">—</span>
+            </div>
+
+            <div class="col-span-3 p-1.5 border-r border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Tipo de Atendimento</span>
+              <span id="os-view-tipo-atendimento" class="font-semibold">BANCADA</span>
+            </div>
+            <div class="col-span-3 p-1.5 border-r border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Atendente</span>
+              <span id="os-view-atendente" class="font-medium">—</span>
+            </div>
+            <div class="col-span-3 p-1.5 border-r border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Tempo / Hora Chamado</span>
+              <span id="os-view-tempo-hora" class="font-medium">—</span>
+            </div>
+            <div class="col-span-3 p-1.5">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Data Execução / Entrega</span>
+              <span id="os-view-datas-exec-entrega" class="font-medium">—</span>
+            </div>
+          </div>
+
+          <!-- Faixa OBJETOS -->
+          <div class="bg-slate-200 border-x border-b border-slate-700 text-center text-[10px] font-extrabold uppercase py-0.5">
+            OBJETOS
+          </div>
+
+          <!-- Campos do Objeto -->
+          <div class="grid grid-cols-12 border-x border-b border-slate-700 text-[11px]">
+            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Descrição</span>
+              <span id="os-view-obj-descricao" class="font-semibold">COMPRESSOR DE AR</span>
+            </div>
+            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Marca</span>
+              <span id="os-view-obj-marca" class="font-semibold">—</span>
+            </div>
+            <div class="col-span-3 p-1.5 border-r border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Modelo / Voltagem</span>
+              <span id="os-view-obj-modelo" class="font-semibold">—</span>
+            </div>
+            <div class="col-span-3 p-1.5 border-b border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Acessórios</span>
+              <span id="os-view-obj-acessorios" class="font-medium">—</span>
+            </div>
+
+            <div class="col-span-4 p-1.5 border-r border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Nº de Série</span>
+              <span id="os-view-obj-serie" class="font-mono font-semibold">—</span>
+            </div>
+            <div class="col-span-4 p-1.5 border-r border-slate-700">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Problema</span>
+              <span id="os-view-obj-problema" class="font-semibold">—</span>
+            </div>
+            <div class="col-span-4 p-1.5">
+              <span class="block text-[9px] font-bold uppercase text-slate-500">Garantia / Pós Revisão / Controle</span>
+              <span id="os-view-obj-garantia-controle" class="font-semibold">—</span>
+            </div>
+          </div>
+
+          <!-- Observações + Totais -->
+          <div class="grid grid-cols-12 border-x border-b border-slate-700 text-[11px]">
+            <div class="col-span-6 p-2 border-r border-slate-700 flex flex-col justify-between">
+              <div>
+                <span class="block text-[9px] font-bold uppercase text-slate-500 mb-1">Observações / Condições</span>
+                <p class="text-[10px] text-slate-700 leading-snug">
+                  DECLARO ESTAR CIENTE DE QUE APÓS O ENVIO DO ORÇAMENTO, TENHO 90 DIAS PARA A RETIRADA DA MÁQUINA. CASO CONTRÁRIO A MESMA SEGUIRÁ PARA O DESCARTE.
+                </p>
+              </div>
+              <div class="mt-2 pt-1.5 border-t border-slate-300 text-[10px]">
+                <strong>Forma de Pagamento:</strong> <span id="os-view-pagamento">—</span>
+              </div>
+            </div>
+
+            <div class="col-span-6 grid grid-cols-3 text-center text-[10px]">
+              <div class="p-1.5 border-r border-b border-slate-700">
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Desconto Peças</span>
+                <span class="font-semibold">R$ 0,0000</span>
+              </div>
+              <div class="p-1.5 border-r border-b border-slate-700">
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Desconto Serviços</span>
+                <span class="font-semibold">R$ 0,0000</span>
+              </div>
+              <div class="p-1.5 border-b border-slate-700">
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Descontos</span>
+                <span class="font-semibold">R$ 0,0000</span>
+              </div>
+
+              <div class="p-1.5 border-r border-slate-700">
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Total das Peças</span>
+                <span id="os-view-total-pecas" class="font-bold">R$ 0,0000</span>
+              </div>
+              <div class="p-1.5 border-r border-slate-700">
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Total dos Serviços</span>
+                <span id="os-view-total-servicos" class="font-bold">R$ 0,0000</span>
+              </div>
+              <div class="p-1.5">
+                <span class="block text-[9px] font-bold uppercase text-slate-500">Total da Ordem</span>
+                <span id="os-view-total-ordem" class="font-extrabold">R$ 0,0000</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ÁREA DE ITENS / PEÇAS DO CHECKLIST (SUBSTITUI A ESCRITA À CANETA) -->
+          <div class="border-x border-b border-slate-700 p-3 min-h-[210px]">
+            <div class="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800">
+                Peças / Kits Selecionados no Checklist
+              </span>
+              <span id="os-view-qtd-itens" class="text-[10px] font-bold text-slate-600">0 item(ns)</span>
+            </div>
+
+            <div id="os-view-lista-itens" class="space-y-1.5 font-mono text-xs text-slate-900">
+              <p class="text-slate-400 italic text-[11px]">Nenhum item do checklist selecionado ainda. Marque os itens na aba "Gerar Checklist" e clique em "Enviar para O.S.".</p>
+            </div>
+          </div>
+
+          <!-- Assinaturas -->
+          <div class="grid grid-cols-2 gap-8 mt-10 pt-2 text-center text-[11px] font-semibold">
+            <div class="border-t border-slate-800 pt-1">Ass. Cliente</div>
+            <div class="border-t border-slate-800 pt-1">Ass. Técnico</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           ABA 3: CADASTRO DE COMPRESSORES + VÍNCULO DE PEÇAS
       ====================================================== -->
       <section id="view-compressores" class="tab-view hidden space-y-6 no-print">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <!-- Formulário de Cadastro / Edição de Compressor -->
           <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 id="form-compressor-titulo" class="text-lg font-bold text-slate-900">Cadastrar Novo Compressor</h2>
@@ -329,7 +679,6 @@
                 </div>
               </div>
 
-              <!-- Seleção dos itens cadastrados que compõem este compressor -->
               <div class="space-y-2">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <label class="text-xs font-bold uppercase text-slate-700">
@@ -358,7 +707,6 @@
             </form>
           </div>
 
-          <!-- Lista de Compressores Cadastrados -->
           <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
             <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Compressores Cadastrados</h2>
             <div id="lista-compressores-cards" class="space-y-3"></div>
@@ -367,7 +715,7 @@
       </section>
 
       <!-- =====================================================
-           ABA 3: CADASTRO GERAL DE ITENS / PEÇAS
+           ABA 4: CADASTRO GERAL DE ITENS / PEÇAS
       ====================================================== -->
       <section id="view-itens" class="tab-view hidden space-y-6 no-print">
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
@@ -414,7 +762,6 @@
           </form>
         </div>
 
-        <!-- Catálogo Completo -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h3 class="text-base font-bold text-slate-900">Catálogo de Peças (<span id="total-itens-catalogo">0</span>)</h3>
@@ -441,14 +788,14 @@
       </section>
 
       <!-- =====================================================
-           ABA 4: HISTÓRICO DE CHECKLISTS GERADOS
+           ABA 5: HISTÓRICO DE CHECKLISTS GERADOS
       ====================================================== -->
       <section id="view-historico" class="tab-view hidden space-y-4 no-print">
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h2 class="text-lg font-bold text-slate-900">Histórico de Checklists Salvos</h2>
-              <p class="text-xs text-slate-500">Reabra qualquer orçamento/checklist anterior para revisar ou imprimir novamente.</p>
+              <p class="text-xs text-slate-500">Reabra qualquer checklist anterior para imprimir ou enviar para a Ordem de Serviço.</p>
             </div>
           </div>
 
@@ -471,7 +818,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 no-print"></div>
 
   <!-- Scripts da Aplicação -->
-  <script src="js/db-seed.js?v=1"></script>
-  <script src="js/app.js?v=1"></script>
+  <script src="js/db-seed.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>
